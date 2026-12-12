@@ -1,5 +1,6 @@
 
 
+
 // import React, { useState, useEffect } from 'react';
 // import axiosInstance from '../../utils/axiosInstance';
 // import Toast from '../../components/Toast';
@@ -30,8 +31,39 @@
 //   Download
 // } from 'lucide-react';
 
+// const uniqueOptionNames = (values) => {
+//   const names = new Map();
+//   for (const value of values) {
+//     if (typeof value !== 'string' || !value.trim()) continue;
+//     const name = value.trim();
+//     const key = name.toLocaleLowerCase();
+//     if (!names.has(key)) names.set(key, name);
+//   }
+//   return [...names.values()];
+// };
+
+// const HEADER_MENU_GROUPS = [
+//   'SPEAKERS',
+//   'HEADPHONES',
+//   'EARPHONES',
+//   'SMARTWATCHES',
+//   'BEAUTY & WELLNESS',
+//   'HOME THEATER'
+// ];
+
 // export default function AdminProducts() {
 //   const [products, setProducts] = useState([]);
+//   const [categoryOptions, setCategoryOptions] = useState([]);
+//   const [brandOptions, setBrandOptions] = useState([]);
+//   const [categoryDetails, setCategoryDetails] = useState([]);
+//   const [brandDetails, setBrandDetails] = useState([]);
+//   const [archivedCategoryNames, setArchivedCategoryNames] = useState([]);
+//   const [archivedBrandNames, setArchivedBrandNames] = useState([]);
+//   const [newCategoryMenuGroup, setNewCategoryMenuGroup] = useState(HEADER_MENU_GROUPS[0]);
+//   const [showOptionsModal, setShowOptionsModal] = useState(false);
+//   const [newCategory, setNewCategory] = useState('');
+//   const [newBrand, setNewBrand] = useState('');
+//   const [savingOption, setSavingOption] = useState(false);
 
 //   const [bulkSpecsText, setBulkSpecsText] = useState('');
 //   const [bulkHighlightsText, setBulkHighlightsText] = useState('');
@@ -104,6 +136,14 @@
 //     setToastMessage({ type, message });
 //   };
 
+// const [seo, setSeo] = useState({
+//   metaTitle: '',
+//   metaDescription: '',
+//   focusKeyword: '',
+//   keywords: '',
+//   canonicalUrl: ''
+// });
+
 //   const [formData, setFormData] = useState({
 //     name: '',
 //     description: '',
@@ -144,7 +184,23 @@
 //     return matchesSearch && matchesCategory;
 //   });
 
-//   const categories = [...new Set(products.map(p => p.category))];
+//   const categories = uniqueOptionNames(products.map(p => p.category));
+//   const productFormCategories = uniqueOptionNames([
+//     ...categoryOptions,
+//     ...products.map(product => product.category),
+//     ...(editMode && formData.category ? [formData.category] : [])
+//   ]).filter(category =>
+//     !archivedCategoryNames.includes(category.toLowerCase()) ||
+//     (editMode && category.toLowerCase() === String(formData.category || '').toLowerCase())
+//   );
+//   const productFormBrands = uniqueOptionNames([
+//     ...brandOptions,
+//     ...products.map(product => product.brand),
+//     ...(editMode && formData.brand ? [formData.brand] : [])
+//   ]).filter(brand =>
+//     !archivedBrandNames.includes(brand.toLowerCase()) ||
+//     (editMode && brand.toLowerCase() === String(formData.brand || '').toLowerCase())
+//   );
 
 //  const handleExportExcel = () => {
 //     const list = filteredProducts.length ? filteredProducts : products;
@@ -210,7 +266,8 @@
 //   const fetchProducts = async () => {
 //     try {
 //       const { data } = await axiosInstance.get('/products/admin/products');
-//       setProducts(data.products);
+//       const loadedProducts = Array.isArray(data.products) ? data.products : [];
+//       setProducts(loadedProducts);
 //     } catch (error) {
 //       showToast(
 //         'error',
@@ -221,8 +278,103 @@
 //     }
 //   };
 
+//   const fetchProductOptions = async () => {
+//     try {
+//       const { data } = await axiosInstance.get('/products/admin/options');
+//       setCategoryOptions(uniqueOptionNames(Array.isArray(data.categories) ? data.categories : []));
+//       setBrandOptions(uniqueOptionNames(Array.isArray(data.brands) ? data.brands : []));
+//       setCategoryDetails(Array.isArray(data.categoryDetails) ? data.categoryDetails : []);
+//       setBrandDetails(Array.isArray(data.brandDetails) ? data.brandDetails : []);
+//       setArchivedCategoryNames(Array.isArray(data.archivedCategories) ? data.archivedCategories : []);
+//       setArchivedBrandNames(Array.isArray(data.archivedBrands) ? data.archivedBrands : []);
+//     } catch (error) {
+//       showToast(
+//         'error',
+//         error.response?.data?.message || 'Failed to load categories and brands'
+//       );
+//     }
+//   };
+
+//   const handleAddProductOption = async (type) => {
+//     const rawValue = type === 'category' ? newCategory : newBrand;
+//     const value = rawValue.trim();
+
+//     if (!value) {
+//       showToast('error', `Enter a ${type} name first`);
+//       return;
+//     }
+
+//     setSavingOption(true);
+//     try {
+//       const { data } = await axiosInstance.post('/products/admin/options', {
+//         type,
+//         value,
+//         ...(type === 'category' ? { menuGroup: newCategoryMenuGroup } : {}),
+//       });
+//       const savedValue = data.option?.value || value;
+
+//       if (type === 'category') {
+//         setCategoryOptions(current => uniqueOptionNames([...current, savedValue]));
+//         setCategoryDetails(current => [
+//           ...current.filter(item => item.value.toLowerCase() !== savedValue.toLowerCase()),
+//           {
+//             id: data.option?.id,
+//             value: savedValue,
+//             menuGroup: data.option?.menuGroup || newCategoryMenuGroup,
+//           },
+//         ]);
+//         setArchivedCategoryNames(current => current.filter(name => name !== savedValue.toLowerCase()));
+//         setNewCategory('');
+//       } else {
+//         setBrandOptions(current => uniqueOptionNames([...current, savedValue]));
+//         setBrandDetails(current => [
+//           ...current.filter(item => item.value.toLowerCase() !== savedValue.toLowerCase()),
+//           { id: data.option?.id, value: savedValue },
+//         ]);
+//         setArchivedBrandNames(current => current.filter(name => name !== savedValue.toLowerCase()));
+//         setNewBrand('');
+//       }
+
+//       showToast(
+//         'success',
+//         data.alreadyExists ? `${type} already exists` : `${type} added successfully`
+//       );
+//     } catch (error) {
+//       showToast(
+//         'error',
+//         error.response?.data?.message || `Failed to add ${type}`
+//       );
+//     } finally {
+//       setSavingOption(false);
+//     }
+//   };
+
+//   const handleRemoveProductOption = async (option) => {
+//     if (!option?.id) return;
+//     const type = option.menuGroup ? 'category' : 'brand';
+//     const confirmed = window.confirm(
+//       `Remove "${option.value}" from the active ${type} lists? Existing products will keep their saved data.`
+//     );
+//     if (!confirmed) return;
+
+//     setSavingOption(true);
+//     try {
+//       await axiosInstance.delete(`/products/admin/options/${option.id}`);
+//       await fetchProductOptions();
+//       showToast('success', `${type} removed from the active lists`);
+//     } catch (error) {
+//       showToast(
+//         'error',
+//         error.response?.data?.message || `Failed to remove ${type}`
+//       );
+//     } finally {
+//       setSavingOption(false);
+//     }
+//   };
+
 //   useEffect(() => {
 //     fetchProducts();
+//     fetchProductOptions();
 //   }, []);
 
 //   const handleChange = (e) => {
@@ -402,6 +554,13 @@
 //   };
 
 //   const handleOpenModal = async (product = null) => {
+//     setSeo({
+//   metaTitle: '',
+//   metaDescription: '',
+//   focusKeyword: '',
+//   keywords: '',
+//   canonicalUrl: ''
+// });
 //     setBulkSpecsText('');
 //     setBulkHighlightsText('');
 //     setVariants([]);
@@ -413,6 +572,15 @@
 //       try {
 //         const { data } = await axiosInstance.get(`/products/${product._id}`);
 //         const fullProd = data.product;
+//         setSeo({
+//   metaTitle: fullProd.seo?.metaTitle || '',
+//   metaDescription: fullProd.seo?.metaDescription || '',
+//   focusKeyword: fullProd.seo?.focusKeyword || '',
+//   keywords: Array.isArray(fullProd.seo?.keywords)
+//     ? fullProd.seo.keywords.join(', ')
+//     : fullProd.seo?.keywords || '',
+//   canonicalUrl: fullProd.seo?.canonicalUrl || ''
+// });
 
 //         const formatDateTime = (dateString) =>
 //           dateString
@@ -527,7 +695,18 @@
 //       submitData.append('brand', formData.brand);
 //       submitData.append('stock', formData.stock);
 //       submitData.append('isActive', formData.isActive);
-
+// submitData.append('seo', JSON.stringify({
+//   metaTitle: seo.metaTitle.trim(),
+//   metaDescription: seo.metaDescription.trim(),
+//   focusKeyword: seo.focusKeyword.trim(),
+//   keywords: [...new Set(
+//     seo.keywords
+//       .split(',')
+//       .map(value => value.trim())
+//       .filter(Boolean)
+//   )],
+//   canonicalUrl: seo.canonicalUrl.trim()
+// }));
 //       submitData.append('flashDeal', JSON.stringify(formData.flashDeal));
 //       submitData.append(
 //         'promotionalVideo',
@@ -710,13 +889,24 @@
 //           </p>
 //         </div>
 
-//         <button
-//           onClick={() => handleOpenModal()}
-//           className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C8A253] to-[#b08d44] text-white font-semibold hover:shadow-lg hover:shadow-[#C8A253]/20 transition-all duration-300"
-//         >
-//           <Plus className="w-5 h-5" />
-//           Add New Product
-//         </button>
+//         <div className="flex flex-col sm:flex-row gap-3">
+//           <button
+//             type="button"
+//             onClick={() => setShowOptionsModal(true)}
+//             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-[#C8A253] text-[#9b762d] bg-white font-semibold hover:bg-[#C8A253]/5 transition-colors"
+//           >
+//             <Tag className="w-5 h-5" />
+//             Manage Categories & Brands
+//           </button>
+//           <button
+//             type="button"
+//             onClick={() => handleOpenModal()}
+//             className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C8A253] to-[#b08d44] text-white font-semibold hover:shadow-lg hover:shadow-[#C8A253]/20 transition-all duration-300"
+//           >
+//             <Plus className="w-5 h-5" />
+//             Add New Product
+//           </button>
+//         </div>
 //       </div>
 
 //       {/* Search & Filter Bar */}
@@ -1118,26 +1308,36 @@
 //                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
 //                         Category *
 //                       </label>
-//                       <input
+//                       <select
 //                         required
 //                         name="category"
 //                         value={formData.category}
 //                         onChange={handleChange}
 //                         className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
-//                       />
+//                       >
+//                         <option value="">Select category</option>
+//                         {productFormCategories.map(category => (
+//                           <option key={category} value={category}>{category}</option>
+//                         ))}
+//                       </select>
 //                     </div>
 
 //                     <div>
 //                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
 //                         Brand *
 //                       </label>
-//                       <input
+//                       <select
 //                         required
 //                         name="brand"
 //                         value={formData.brand}
 //                         onChange={handleChange}
 //                         className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
-//                       />
+//                       >
+//                         <option value="">Select brand</option>
+//                         {productFormBrands.map(brand => (
+//                           <option key={brand} value={brand}>{brand}</option>
+//                         ))}
+//                       </select>
 //                     </div>
 //                   </div>
 //                 </div>
@@ -1868,7 +2068,111 @@
 //                     </div>
 //                   )}
 //                 </div>
+// {/* PRODUCT SEO */}
+// <div className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+//   <h3 className="mb-1 flex items-center gap-2 text-sm font-medium text-[#C8A253]">
+//     <Search className="h-4 w-4" />
+//     SEO & Search Appearance
+//   </h3>
 
+//   <p className="mb-5 text-xs leading-5 text-gray-500">
+//     Optional SEO details for this product.
+//   </p>
+
+//   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+//     {[
+//       [
+//         'metaTitle',
+//         'SEO Title',
+//         'Product name | TRUEE'
+//       ],
+//       [
+//         'metaDescription',
+//         'Meta Description',
+//         'Write a useful summary of this product.'
+//       ],
+//       [
+//         'focusKeyword',
+//         'Focus Keyword',
+//         'e.g. wireless headphones'
+//       ],
+//       [
+//         'keywords',
+//         'Additional Keywords',
+//         'wireless headphones, bluetooth, TRUEE'
+//       ],
+//       [
+//         'canonicalUrl',
+//         'Canonical URL',
+//         'Paste the full preferred product URL'
+//       ]
+//     ].map(([key, label, placeholder]) => (
+//       <div
+//         key={key}
+//         className={
+//           key === 'metaDescription' || key === 'canonicalUrl'
+//             ? 'md:col-span-2'
+//             : ''
+//         }
+//       >
+//         <label
+//           htmlFor={`product-seo-${key}`}
+//           className="mb-1.5 block text-xs font-medium text-gray-600"
+//         >
+//           {label}
+//         </label>
+
+//         {key === 'metaDescription' ? (
+//           <textarea
+//             id={`product-seo-${key}`}
+//             rows={3}
+//             value={seo[key]}
+//             onChange={e =>
+//               setSeo(prev => ({
+//                 ...prev,
+//                 [key]: e.target.value
+//               }))
+//             }
+//             placeholder={placeholder}
+//             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[#C8A253] focus:outline-none focus:ring-1 focus:ring-[#C8A253]"
+//           />
+//         ) : (
+//           <input
+//             id={`product-seo-${key}`}
+//             type={key === 'canonicalUrl' ? 'url' : 'text'}
+//             value={seo[key]}
+//             onChange={e =>
+//               setSeo(prev => ({
+//                 ...prev,
+//                 [key]: e.target.value
+//               }))
+//             }
+//             placeholder={placeholder}
+//             className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[#C8A253] focus:outline-none focus:ring-1 focus:ring-[#C8A253]"
+//           />
+//         )}
+
+//         {key === 'metaTitle' && (
+//           <p className="mt-1 text-xs text-gray-400">
+//             {seo.metaTitle.length} characters
+//           </p>
+//         )}
+
+//         {key === 'metaDescription' && (
+//           <p className="mt-1 text-xs text-gray-400">
+//             {seo.metaDescription.length} characters
+//           </p>
+//         )}
+
+//         {key === 'keywords' && (
+//           <p className="mt-1 text-xs text-gray-400">
+//             Separate keywords with commas.
+//           </p>
+//         )}
+//       </div>
+//     ))}
+//   </div>
+// </div>
 //                 {/* Submit Buttons */}
 //                 <div className="flex items-center justify-between pt-4 border-t border-gray-200">
 //                   <p className="text-xs font-medium text-gray-500">
@@ -1897,6 +2201,140 @@
 //           </div>
 //         </div>
 //       )}
+
+//       {/* CATEGORY AND BRAND MANAGEMENT */}
+//       {showOptionsModal && (
+//         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+//           <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
+//             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+//               <div>
+//                 <h2 className="text-xl font-semibold text-[#9b762d]">Manage Categories & Brands</h2>
+//                 <p className="text-sm text-gray-500 mt-1">Category choose karte waqt header menu select karo. Brands automatically Brands menu mein jayenge.</p>
+//               </div>
+//               <button
+//                 type="button"
+//                 onClick={() => setShowOptionsModal(false)}
+//                 className="p-2 rounded-lg hover:bg-gray-200 text-gray-500"
+//                 aria-label="Close category and brand manager"
+//               >
+//                 <X className="w-5 h-5" />
+//               </button>
+//             </div>
+
+//             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6">
+//               <section className="rounded-xl border border-gray-200 p-5">
+//                 <h3 className="font-semibold text-gray-800 mb-3">Categories</h3>
+//                 <form
+//                   className="space-y-2"
+//                   onSubmit={event => {
+//                     event.preventDefault();
+//                     handleAddProductOption('category');
+//                   }}
+//                 >
+//                   <input
+//                     value={newCategory}
+//                     onChange={event => setNewCategory(event.target.value)}
+//                     maxLength={80}
+//                     placeholder="Enter category name"
+//                     className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
+//                   />
+//                   <select
+//                     value={newCategoryMenuGroup}
+//                     onChange={event => setNewCategoryMenuGroup(event.target.value)}
+//                     aria-label="Choose the header menu for this category"
+//                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
+//                   >
+//                     {HEADER_MENU_GROUPS.map(group => (
+//                       <option key={group} value={group}>{group}</option>
+//                     ))}
+//                   </select>
+//                   <button
+//                     type="submit"
+//                     disabled={savingOption}
+//                     className="rounded-lg bg-[#C8A253] px-4 py-2.5 font-semibold text-white disabled:opacity-60"
+//                   >Add Category</button>
+//                 </form>
+//                 <div className="mt-4 flex flex-wrap gap-2">
+//                   {categoryOptions.length ? categoryOptions.map(categoryName => {
+//                     const category = categoryDetails.find(
+//                       item => item.value.toLowerCase() === categoryName.toLowerCase()
+//                     );
+
+//                     return (
+//                       <span key={categoryName} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700">
+//                         <span>
+//                           {categoryName}
+//                           {category?.menuGroup && (
+//                             <span className="text-xs text-gray-500"> → {category.menuGroup}</span>
+//                           )}
+//                         </span>
+//                         {category?.id && (
+//                           <button
+//                             type="button"
+//                             disabled={savingOption}
+//                             onClick={() => handleRemoveProductOption(category)}
+//                             aria-label={`Remove category ${categoryName}`}
+//                             title="Remove category"
+//                             className="text-gray-500 hover:text-red-600 disabled:opacity-40"
+//                           ><Trash2 size={14} /></button>
+//                         )}
+//                       </span>
+//                     );
+//                   }) : <span className="text-sm text-gray-500">No categories yet</span>}
+//                 </div>
+//               </section>
+
+//               <section className="rounded-xl border border-gray-200 p-5">
+//                 <h3 className="font-semibold text-gray-800 mb-3">Brands</h3>
+//                 <form
+//                   className="flex gap-2"
+//                   onSubmit={event => {
+//                     event.preventDefault();
+//                     handleAddProductOption('brand');
+//                   }}
+//                 >
+//                   <input
+//                     value={newBrand}
+//                     onChange={event => setNewBrand(event.target.value)}
+//                     maxLength={80}
+//                     placeholder="Enter brand name"
+//                     className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
+//                   />
+//                   <button
+//                     type="submit"
+//                     disabled={savingOption}
+//                     className="rounded-lg bg-[#C8A253] px-4 py-2.5 font-semibold text-white disabled:opacity-60"
+//                   >Add</button>
+//                 </form>
+//                 <div className="mt-4 flex flex-wrap gap-2">
+//                   {brandOptions.length ? brandOptions.map(brandName => {
+//                     const brand = brandDetails.find(
+//                       item => item.value.toLowerCase() === brandName.toLowerCase()
+//                     );
+
+//                     return (
+//                       <span key={brandName} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700">
+//                         <span>{brandName}</span>
+//                         {brand?.id && (
+//                           <button
+//                             type="button"
+//                             disabled={savingOption}
+//                             onClick={() => handleRemoveProductOption(brand)}
+//                             aria-label={`Remove brand ${brandName}`}
+//                             title="Remove brand"
+//                             className="text-gray-500 hover:text-red-600 disabled:opacity-40"
+//                           ><Trash2 size={14} /></button>
+//                         )}
+//                       </span>
+//                     );
+//                   }) : <span className="text-sm text-gray-500">No brands yet</span>}
+//                 </div>
+//               </section>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
 //     </div>
 //   );
 // }
@@ -1934,12 +2372,16 @@ import {
 
 const uniqueOptionNames = (values) => {
   const names = new Map();
+
   for (const value of values) {
     if (typeof value !== 'string' || !value.trim()) continue;
+
     const name = value.trim();
     const key = name.toLocaleLowerCase();
+
     if (!names.has(key)) names.set(key, name);
   }
+
   return [...names.values()];
 };
 
@@ -1960,7 +2402,11 @@ export default function AdminProducts() {
   const [brandDetails, setBrandDetails] = useState([]);
   const [archivedCategoryNames, setArchivedCategoryNames] = useState([]);
   const [archivedBrandNames, setArchivedBrandNames] = useState([]);
-  const [newCategoryMenuGroup, setNewCategoryMenuGroup] = useState(HEADER_MENU_GROUPS[0]);
+
+  const [newCategoryMenuGroup, setNewCategoryMenuGroup] = useState(
+    HEADER_MENU_GROUPS[0]
+  );
+
   const [showOptionsModal, setShowOptionsModal] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [newBrand, setNewBrand] = useState('');
@@ -1968,6 +2414,57 @@ export default function AdminProducts() {
 
   const [bulkSpecsText, setBulkSpecsText] = useState('');
   const [bulkHighlightsText, setBulkHighlightsText] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+  const [currentId, setCurrentId] = useState(null);
+  const [viewMode, setViewMode] = useState('grid');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterCategory, setFilterCategory] = useState('all');
+  const [toastMessage, setToastMessage] = useState(null);
+
+  const [seo, setSeo] = useState({
+    metaTitle: '',
+    metaDescription: '',
+    focusKeyword: '',
+    keywords: '',
+    canonicalUrl: ''
+  });
+
+  const [seoChanged, setSeoChanged] = useState(false);
+
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    price: '',
+    discountPrice: 0,
+    category: '',
+    brand: '',
+    stock: 'Available',
+    isActive: true,
+    flashDeal: {
+      isActive: false,
+      dealPrice: '',
+      startTime: '',
+      endTime: ''
+    },
+    promotionalVideo: {
+      videoUrl: '',
+      thumbnailUrl: ''
+    },
+    inTheBox: [''],
+    techSpecs: [],
+    highlights: [],
+    boughtTogether: [],
+    lifestyleImages: []
+  });
+
+  const [variants, setVariants] = useState([]);
+
+  const showToast = (type, message) => {
+    setToastMessage({ type, message });
+  };
 
   const applyBulkRows = (field, text, clearText) => {
     const lines = text
@@ -2023,49 +2520,6 @@ export default function AdminProducts() {
     clearText('');
   };
 
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editMode, setEditMode] = useState(false);
-  const [currentId, setCurrentId] = useState(null);
-  const [viewMode, setViewMode] = useState('grid');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterCategory, setFilterCategory] = useState('all');
-
-  const [toastMessage, setToastMessage] = useState(null);
-
-  const showToast = (type, message) => {
-    setToastMessage({ type, message });
-  };
-
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    price: '',
-    discountPrice: 0,
-    category: '',
-    brand: '',
-    stock: 'Available',
-    isActive: true,
-    flashDeal: {
-      isActive: false,
-      dealPrice: '',
-      startTime: '',
-      endTime: ''
-    },
-    promotionalVideo: {
-      videoUrl: '',
-      thumbnailUrl: ''
-    },
-    inTheBox: [''],
-    techSpecs: [],
-    highlights: [],
-    boughtTogether: [],
-    lifestyleImages: []
-  });
-
-  // Variants state
-  const [variants, setVariants] = useState([]);
-
   const filteredProducts = products.filter(p => {
     const matchesSearch =
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -2077,37 +2531,58 @@ export default function AdminProducts() {
     return matchesSearch && matchesCategory;
   });
 
-  const categories = uniqueOptionNames(products.map(p => p.category));
+  const categories = uniqueOptionNames(
+    products.map(p => p.category)
+  );
+
   const productFormCategories = uniqueOptionNames([
     ...categoryOptions,
     ...products.map(product => product.category),
     ...(editMode && formData.category ? [formData.category] : [])
   ]).filter(category =>
     !archivedCategoryNames.includes(category.toLowerCase()) ||
-    (editMode && category.toLowerCase() === String(formData.category || '').toLowerCase())
+    (
+      editMode &&
+      category.toLowerCase() ===
+        String(formData.category || '').toLowerCase()
+    )
   );
+
   const productFormBrands = uniqueOptionNames([
     ...brandOptions,
     ...products.map(product => product.brand),
     ...(editMode && formData.brand ? [formData.brand] : [])
   ]).filter(brand =>
     !archivedBrandNames.includes(brand.toLowerCase()) ||
-    (editMode && brand.toLowerCase() === String(formData.brand || '').toLowerCase())
+    (
+      editMode &&
+      brand.toLowerCase() ===
+        String(formData.brand || '').toLowerCase()
+    )
   );
 
- const handleExportExcel = () => {
+  const handleExportExcel = () => {
     const list = filteredProducts.length ? filteredProducts : products;
+
     if (!list.length) return;
 
     const rows = list.map((p, i) => {
       const remarks = [];
 
-      const productImgCount = Array.isArray(p.images) ? p.images.length : 0;
-      const variantList = Array.isArray(p.variants) ? p.variants : [];
+      const productImgCount = Array.isArray(p.images)
+        ? p.images.length
+        : 0;
+
+      const variantList = Array.isArray(p.variants)
+        ? p.variants
+        : [];
+
       const variantImgCount = variantList.reduce(
-        (sum, v) => sum + (Array.isArray(v?.images) ? v.images.length : 0),
+        (sum, v) =>
+          sum + (Array.isArray(v?.images) ? v.images.length : 0),
         0
       );
+
       const totalImages = productImgCount + variantImgCount;
 
       if (!p.promotionalVideo?.videoUrl?.trim()) {
@@ -2146,20 +2621,32 @@ export default function AdminProducts() {
         'Active': p.isActive ? 'Yes' : 'No',
         'Images Count': totalImages,
         'Video': p.promotionalVideo?.videoUrl ? 'Yes' : 'No',
-        'Remarks': remarks.length ? remarks.join(' | ') : 'Complete',
-        'Description': String(p.description || '').replace(/<[^>]*>/g, ' ').trim(),
+        'Remarks': remarks.length
+          ? remarks.join(' | ')
+          : 'Complete',
+        'Description': String(p.description || '')
+          .replace(/<[^>]*>/g, ' ')
+          .trim()
       };
     });
 
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
+
     XLSX.utils.book_append_sheet(wb, ws, 'Products');
     XLSX.writeFile(wb, 'products.xlsx');
   };
+
   const fetchProducts = async () => {
     try {
-      const { data } = await axiosInstance.get('/products/admin/products');
-      const loadedProducts = Array.isArray(data.products) ? data.products : [];
+      const { data } = await axiosInstance.get(
+        '/products/admin/products'
+      );
+
+      const loadedProducts = Array.isArray(data.products)
+        ? data.products
+        : [];
+
       setProducts(loadedProducts);
     } catch (error) {
       showToast(
@@ -2173,23 +2660,56 @@ export default function AdminProducts() {
 
   const fetchProductOptions = async () => {
     try {
-      const { data } = await axiosInstance.get('/products/admin/options');
-      setCategoryOptions(uniqueOptionNames(Array.isArray(data.categories) ? data.categories : []));
-      setBrandOptions(uniqueOptionNames(Array.isArray(data.brands) ? data.brands : []));
-      setCategoryDetails(Array.isArray(data.categoryDetails) ? data.categoryDetails : []);
-      setBrandDetails(Array.isArray(data.brandDetails) ? data.brandDetails : []);
-      setArchivedCategoryNames(Array.isArray(data.archivedCategories) ? data.archivedCategories : []);
-      setArchivedBrandNames(Array.isArray(data.archivedBrands) ? data.archivedBrands : []);
+      const { data } = await axiosInstance.get(
+        '/products/admin/options'
+      );
+
+      setCategoryOptions(
+        uniqueOptionNames(
+          Array.isArray(data.categories) ? data.categories : []
+        )
+      );
+
+      setBrandOptions(
+        uniqueOptionNames(
+          Array.isArray(data.brands) ? data.brands : []
+        )
+      );
+
+      setCategoryDetails(
+        Array.isArray(data.categoryDetails)
+          ? data.categoryDetails
+          : []
+      );
+
+      setBrandDetails(
+        Array.isArray(data.brandDetails) ? data.brandDetails : []
+      );
+
+      setArchivedCategoryNames(
+        Array.isArray(data.archivedCategories)
+          ? data.archivedCategories
+          : []
+      );
+
+      setArchivedBrandNames(
+        Array.isArray(data.archivedBrands)
+          ? data.archivedBrands
+          : []
+      );
     } catch (error) {
       showToast(
         'error',
-        error.response?.data?.message || 'Failed to load categories and brands'
+        error.response?.data?.message ||
+          'Failed to load categories and brands'
       );
     }
   };
 
   const handleAddProductOption = async (type) => {
-    const rawValue = type === 'category' ? newCategory : newBrand;
+    const rawValue =
+      type === 'category' ? newCategory : newBrand;
+
     const value = rawValue.trim();
 
     if (!value) {
@@ -2198,39 +2718,78 @@ export default function AdminProducts() {
     }
 
     setSavingOption(true);
+
     try {
-      const { data } = await axiosInstance.post('/products/admin/options', {
-        type,
-        value,
-        ...(type === 'category' ? { menuGroup: newCategoryMenuGroup } : {}),
-      });
+      const { data } = await axiosInstance.post(
+        '/products/admin/options',
+        {
+          type,
+          value,
+          ...(type === 'category'
+            ? { menuGroup: newCategoryMenuGroup }
+            : {})
+        }
+      );
+
       const savedValue = data.option?.value || value;
 
       if (type === 'category') {
-        setCategoryOptions(current => uniqueOptionNames([...current, savedValue]));
+        setCategoryOptions(current =>
+          uniqueOptionNames([...current, savedValue])
+        );
+
         setCategoryDetails(current => [
-          ...current.filter(item => item.value.toLowerCase() !== savedValue.toLowerCase()),
+          ...current.filter(
+            item =>
+              item.value.toLowerCase() !==
+              savedValue.toLowerCase()
+          ),
           {
             id: data.option?.id,
             value: savedValue,
-            menuGroup: data.option?.menuGroup || newCategoryMenuGroup,
-          },
+            menuGroup:
+              data.option?.menuGroup || newCategoryMenuGroup
+          }
         ]);
-        setArchivedCategoryNames(current => current.filter(name => name !== savedValue.toLowerCase()));
+
+        setArchivedCategoryNames(current =>
+          current.filter(
+            name => name !== savedValue.toLowerCase()
+          )
+        );
+
         setNewCategory('');
       } else {
-        setBrandOptions(current => uniqueOptionNames([...current, savedValue]));
+        setBrandOptions(current =>
+          uniqueOptionNames([...current, savedValue])
+        );
+
         setBrandDetails(current => [
-          ...current.filter(item => item.value.toLowerCase() !== savedValue.toLowerCase()),
-          { id: data.option?.id, value: savedValue },
+          ...current.filter(
+            item =>
+              item.value.toLowerCase() !==
+              savedValue.toLowerCase()
+          ),
+          {
+            id: data.option?.id,
+            value: savedValue
+          }
         ]);
-        setArchivedBrandNames(current => current.filter(name => name !== savedValue.toLowerCase()));
+
+        setArchivedBrandNames(current =>
+          current.filter(
+            name => name !== savedValue.toLowerCase()
+          )
+        );
+
         setNewBrand('');
       }
 
       showToast(
         'success',
-        data.alreadyExists ? `${type} already exists` : `${type} added successfully`
+        data.alreadyExists
+          ? `${type} already exists`
+          : `${type} added successfully`
       );
     } catch (error) {
       showToast(
@@ -2244,21 +2803,33 @@ export default function AdminProducts() {
 
   const handleRemoveProductOption = async (option) => {
     if (!option?.id) return;
+
     const type = option.menuGroup ? 'category' : 'brand';
+
     const confirmed = window.confirm(
       `Remove "${option.value}" from the active ${type} lists? Existing products will keep their saved data.`
     );
+
     if (!confirmed) return;
 
     setSavingOption(true);
+
     try {
-      await axiosInstance.delete(`/products/admin/options/${option.id}`);
+      await axiosInstance.delete(
+        `/products/admin/options/${option.id}`
+      );
+
       await fetchProductOptions();
-      showToast('success', `${type} removed from the active lists`);
+
+      showToast(
+        'success',
+        `${type} removed from the active lists`
+      );
     } catch (error) {
       showToast(
         'error',
-        error.response?.data?.message || `Failed to remove ${type}`
+        error.response?.data?.message ||
+          `Failed to remove ${type}`
       );
     } finally {
       setSavingOption(false);
@@ -2282,7 +2853,7 @@ export default function AdminProducts() {
   const handleFlashDealChange = (e) => {
     const { name, value, type, checked } = e.target;
 
-    setFormData((prev) => ({
+    setFormData(prev => ({
       ...prev,
       flashDeal: {
         ...prev.flashDeal,
@@ -2306,8 +2877,11 @@ export default function AdminProducts() {
   const handleArrayChange = (field, index, key, value) => {
     const updated = [...formData[field]];
 
-    if (key === null) updated[index] = value;
-    else updated[index][key] = value;
+    if (key === null) {
+      updated[index] = value;
+    } else {
+      updated[index][key] = value;
+    }
 
     setFormData({
       ...formData,
@@ -2346,8 +2920,13 @@ export default function AdminProducts() {
     }));
   };
 
-  const handleLifestyleTextFieldChange = (index, field, value) => {
+  const handleLifestyleTextFieldChange = (
+    index,
+    field,
+    value
+  ) => {
     const updated = [...formData.lifestyleImages];
+
     updated[index][field] = value;
 
     setFormData(prev => ({
@@ -2359,7 +2938,9 @@ export default function AdminProducts() {
   const removeLifestyleImage = (index) => {
     setFormData(prev => ({
       ...prev,
-      lifestyleImages: prev.lifestyleImages.filter((_, i) => i !== index)
+      lifestyleImages: prev.lifestyleImages.filter(
+        (_, i) => i !== index
+      )
     }));
   };
 
@@ -2380,7 +2961,6 @@ export default function AdminProducts() {
     }));
   };
 
-  // Variants Handlers
   const addVariant = () => {
     setVariants([
       ...variants,
@@ -2400,6 +2980,7 @@ export default function AdminProducts() {
 
   const handleVariantChange = (index, field, value) => {
     const updated = [...variants];
+
     updated[index][field] = value;
     setVariants(updated);
   };
@@ -2421,7 +3002,11 @@ export default function AdminProducts() {
     setVariants(updated);
   };
 
-  const moveImage = (variantIndex, imageIndex, direction) => {
+  const moveImage = (
+    variantIndex,
+    imageIndex,
+    direction
+  ) => {
     const updated = [...variants];
     const imagesArray = updated[variantIndex].images;
     const newIndex = imageIndex + direction;
@@ -2436,17 +3021,31 @@ export default function AdminProducts() {
     setVariants(updated);
   };
 
-  const removeVariantImage = (variantIndex, imageIndex) => {
+  const removeVariantImage = (
+    variantIndex,
+    imageIndex
+  ) => {
     const updated = [...variants];
 
-    updated[variantIndex].images = updated[variantIndex].images.filter(
-      (_, i) => i !== imageIndex
-    );
+    updated[variantIndex].images =
+      updated[variantIndex].images.filter(
+        (_, i) => i !== imageIndex
+      );
 
     setVariants(updated);
   };
 
   const handleOpenModal = async (product = null) => {
+    setSeoChanged(false);
+
+    setSeo({
+      metaTitle: '',
+      metaDescription: '',
+      focusKeyword: '',
+      keywords: '',
+      canonicalUrl: ''
+    });
+
     setBulkSpecsText('');
     setBulkHighlightsText('');
     setVariants([]);
@@ -2456,8 +3055,27 @@ export default function AdminProducts() {
       setCurrentId(product._id);
 
       try {
-        const { data } = await axiosInstance.get(`/products/${product._id}`);
+        const { data } = await axiosInstance.get(
+          `/products/${product._id}`
+        );
+
         const fullProd = data.product;
+
+        setSeo({
+          metaTitle:
+            fullProd.seo?.metaTitle ||
+            fullProd.seoTitle ||
+            '',
+          metaDescription:
+            fullProd.seo?.metaDescription ||
+            fullProd.seoDescription ||
+            '',
+          focusKeyword: fullProd.seo?.focusKeyword || '',
+          keywords: Array.isArray(fullProd.seo?.keywords)
+            ? fullProd.seo.keywords.join(', ')
+            : fullProd.seo?.keywords || '',
+          canonicalUrl: fullProd.seo?.canonicalUrl || ''
+        });
 
         const formatDateTime = (dateString) =>
           dateString
@@ -2473,26 +3091,42 @@ export default function AdminProducts() {
           brand: fullProd.brand,
           stock: fullProd.stock,
           isActive: fullProd.isActive,
+
           flashDeal: {
             isActive: fullProd.flashDeal?.isActive || false,
             dealPrice: fullProd.flashDeal?.dealPrice || '',
-            startTime: formatDateTime(fullProd.flashDeal?.startTime),
-            endTime: formatDateTime(fullProd.flashDeal?.endTime)
+            startTime: formatDateTime(
+              fullProd.flashDeal?.startTime
+            ),
+            endTime: formatDateTime(
+              fullProd.flashDeal?.endTime
+            )
           },
+
           promotionalVideo: fullProd.promotionalVideo || {
             videoUrl: '',
             thumbnailUrl: ''
           },
-          inTheBox: fullProd.inTheBox?.length ? fullProd.inTheBox : [''],
-          techSpecs: fullProd.techSpecs?.map(t => ({
-            category: t.category || '',
-            description: t.description || '',
-            details: t.details || []
-          })) || [],
+
+          inTheBox: fullProd.inTheBox?.length
+            ? fullProd.inTheBox
+            : [''],
+
+          techSpecs:
+            fullProd.techSpecs?.map(t => ({
+              category: t.category || '',
+              description: t.description || '',
+              details: t.details || []
+            })) || [],
+
           highlights: fullProd.highlights || [],
+
           boughtTogether: fullProd.boughtTogether
-            ? fullProd.boughtTogether.map(item => item._id || item)
+            ? fullProd.boughtTogether.map(
+                item => item._id || item
+              )
             : [],
+
           lifestyleImages: fullProd.lifestyleImages
             ? fullProd.lifestyleImages.map(item => ({
                 type: 'existing',
@@ -2573,7 +3207,31 @@ export default function AdminProducts() {
       submitData.append('stock', formData.stock);
       submitData.append('isActive', formData.isActive);
 
-      submitData.append('flashDeal', JSON.stringify(formData.flashDeal));
+      if (seoChanged) {
+        submitData.append(
+          'seo',
+          JSON.stringify({
+            metaTitle: seo.metaTitle.trim(),
+            metaDescription: seo.metaDescription.trim(),
+            focusKeyword: seo.focusKeyword.trim(),
+            keywords: [
+              ...new Set(
+                seo.keywords
+                  .split(',')
+                  .map(value => value.trim())
+                  .filter(Boolean)
+              )
+            ],
+            canonicalUrl: seo.canonicalUrl.trim()
+          })
+        );
+      }
+
+      submitData.append(
+        'flashDeal',
+        JSON.stringify(formData.flashDeal)
+      );
+
       submitData.append(
         'promotionalVideo',
         JSON.stringify(formData.promotionalVideo)
@@ -2581,20 +3239,26 @@ export default function AdminProducts() {
 
       submitData.append(
         'inTheBox',
-        JSON.stringify(formData.inTheBox.filter(i => i.trim() !== ''))
+        JSON.stringify(
+          formData.inTheBox.filter(i => i.trim() !== '')
+        )
       );
 
       submitData.append(
         'techSpecs',
         JSON.stringify(
-          formData.techSpecs.filter(t => t.category.trim() !== '')
+          formData.techSpecs.filter(
+            t => t.category.trim() !== ''
+          )
         )
       );
 
       submitData.append(
         'highlights',
         JSON.stringify(
-          formData.highlights.filter(h => h.title.trim() !== '')
+          formData.highlights.filter(
+            h => h.title.trim() !== ''
+          )
         )
       );
 
@@ -2613,12 +3277,15 @@ export default function AdminProducts() {
           : ''
       );
 
-      const lifestyleMeta = formData.lifestyleImages.map((imgObj) => ({
-        type: imgObj.type,
-        existingData: imgObj.type === 'existing' ? imgObj.data : null,
-        title: imgObj.title || '',
-        description: imgObj.description || ''
-      }));
+      const lifestyleMeta = formData.lifestyleImages.map(
+        imgObj => ({
+          type: imgObj.type,
+          existingData:
+            imgObj.type === 'existing' ? imgObj.data : null,
+          title: imgObj.title || '',
+          description: imgObj.description || ''
+        })
+      );
 
       submitData.append(
         'lifestyleMetadata',
@@ -2627,17 +3294,18 @@ export default function AdminProducts() {
 
       formData.lifestyleImages
         .filter(img => img.type === 'new')
-        .forEach((imgObj) => {
+        .forEach(imgObj => {
           submitData.append('lifestyleImages', imgObj.file);
         });
 
-      // Handle Variants
-      const variantsData = variants.map((v) => {
+      const variantsData = variants.map(v => {
         const existingImgs = v.images
           .filter(img => img.type === 'existing')
           .map(img => img.data);
 
-        const newImgs = v.images.filter(img => img.type === 'new');
+        const newImgs = v.images.filter(
+          img => img.type === 'new'
+        );
 
         return {
           color: v.color,
@@ -2649,12 +3317,17 @@ export default function AdminProducts() {
         };
       });
 
-      submitData.append('variants', JSON.stringify(variantsData));
+      submitData.append(
+        'variants',
+        JSON.stringify(variantsData)
+      );
 
       let fileCount = 0;
 
       variants.forEach((v, variantIdx) => {
-        const newFiles = v.images.filter(img => img.type === 'new');
+        const newFiles = v.images.filter(
+          img => img.type === 'new'
+        );
 
         if (newFiles.length > 0) {
           newFiles.forEach((imgObj, imgIdx) => {
@@ -2662,6 +3335,7 @@ export default function AdminProducts() {
               `variantImages_${variantIdx}_${imgIdx}`,
               imgObj.file
             );
+
             fileCount++;
           });
         }
@@ -2676,7 +3350,10 @@ export default function AdminProducts() {
           config
         );
 
-        showToast('success', 'Product updated successfully');
+        showToast(
+          'success',
+          'Product updated successfully'
+        );
       } else {
         await axiosInstance.post(
           '/products/admin/product/new',
@@ -2684,7 +3361,10 @@ export default function AdminProducts() {
           config
         );
 
-        showToast('success', 'Product created successfully');
+        showToast(
+          'success',
+          'Product created successfully'
+        );
       }
 
       setShowModal(false);
@@ -2694,15 +3374,23 @@ export default function AdminProducts() {
 
       showToast(
         'error',
-        error.response?.data?.message || 'Action failed. Check console.'
+        error.response?.data?.message ||
+          'Action failed. Check console.'
       );
     }
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
+    if (
+      window.confirm(
+        'Are you sure you want to delete this product?'
+      )
+    ) {
       try {
-        await axiosInstance.delete(`/products/admin/product/${id}`);
+        await axiosInstance.delete(
+          `/products/admin/product/${id}`
+        );
+
         showToast('success', 'Product deleted');
         fetchProducts();
       } catch (error) {
@@ -2722,7 +3410,9 @@ export default function AdminProducts() {
 
       setProducts(
         products.map(p =>
-          p._id === id ? { ...p, isFeatured: data.isFeatured } : p
+          p._id === id
+            ? { ...p, isFeatured: data.isFeatured }
+            : p
         )
       );
 
@@ -2743,13 +3433,14 @@ export default function AdminProducts() {
         onClose={() => setToastMessage(null)}
       />
 
-      {/* Header Section */}
+      {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-serif text-[#C8A253] flex items-center gap-3">
             <Package className="w-8 h-8" />
             Product Inventory
           </h1>
+
           <p className="text-gray-500 mt-1">
             Manage your products, variants, and deals
           </p>
@@ -2764,6 +3455,7 @@ export default function AdminProducts() {
             <Tag className="w-5 h-5" />
             Manage Categories & Brands
           </button>
+
           <button
             type="button"
             onClick={() => handleOpenModal()}
@@ -2775,7 +3467,7 @@ export default function AdminProducts() {
         </div>
       </div>
 
-      {/* Search & Filter Bar */}
+      {/* Search and filters */}
       <div className="flex flex-col sm:flex-row gap-4 items-center justify-between bg-white shadow-sm rounded-xl border border-gray-200 p-4">
         <div className="relative flex-1 w-full sm:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -2784,7 +3476,7 @@ export default function AdminProducts() {
             type="text"
             placeholder="Search products by name or brand..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={e => setSearchTerm(e.target.value)}
             className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-10 pr-4 py-2.5 text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253] transition-colors"
           />
         </div>
@@ -2793,10 +3485,11 @@ export default function AdminProducts() {
           <div className="relative flex-1 sm:flex-none">
             <select
               value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
+              onChange={e => setFilterCategory(e.target.value)}
               className="appearance-none bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5 pr-10 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253] cursor-pointer w-full"
             >
               <option value="all">All Categories</option>
+
               {categories.map(cat => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -2842,17 +3535,20 @@ export default function AdminProducts() {
         </div>
       </div>
 
-      {/* Products Display */}
+      {/* Products */}
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="flex flex-col items-center gap-3">
-            <div className="w-10 h-10 border-2 border-[#C8A253] border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-[#C8A253]">Loading inventory...</p>
+            <div className="w-10 h-10 border-2 border-[#C8A253] border-t-transparent rounded-full animate-spin" />
+            <p className="text-[#C8A253]">
+              Loading inventory...
+            </p>
           </div>
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white p-16 text-center">
           <Package className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+
           <p className="text-gray-600">
             {searchTerm || filterCategory !== 'all'
               ? 'No products match your search criteria'
@@ -2861,7 +3557,7 @@ export default function AdminProducts() {
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredProducts.map((p) => (
+          {filteredProducts.map(p => (
             <div
               key={p._id}
               className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden group hover:border-[#C8A253]/50 hover:shadow-md transition-all duration-300"
@@ -2913,7 +3609,10 @@ export default function AdminProducts() {
 
                 {p.discountPrice > 0 && (
                   <div className="absolute top-3 left-3 px-2 py-1 rounded-full text-xs font-medium bg-[#C8A253] text-white shadow-sm">
-                    {Math.round((p.discountPrice / p.price) * 100)}% OFF
+                    {Math.round(
+                      (p.discountPrice / p.price) * 100
+                    )}
+                    % OFF
                   </div>
                 )}
               </div>
@@ -2924,7 +3623,9 @@ export default function AdminProducts() {
                     <h3 className="font-medium text-gray-900 line-clamp-1">
                       {p.name}
                     </h3>
-                    <p className="text-xs text-gray-500">{p.brand}</p>
+                    <p className="text-xs text-gray-500">
+                      {p.brand}
+                    </p>
                   </div>
 
                   <span className="text-xs px-2 py-0.5 bg-gray-100 rounded text-gray-600 border border-gray-200">
@@ -2990,10 +3691,18 @@ export default function AdminProducts() {
           <table className="w-full text-left text-sm text-gray-600">
             <thead className="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500">
               <tr>
-                <th className="px-6 py-4 font-medium">Product</th>
-                <th className="px-6 py-4 font-medium">Category</th>
-                <th className="px-6 py-4 font-medium">Price</th>
-                <th className="px-6 py-4 font-medium">Deal Status</th>
+                <th className="px-6 py-4 font-medium">
+                  Product
+                </th>
+                <th className="px-6 py-4 font-medium">
+                  Category
+                </th>
+                <th className="px-6 py-4 font-medium">
+                  Price
+                </th>
+                <th className="px-6 py-4 font-medium">
+                  Deal Status
+                </th>
                 <th className="px-6 py-4 text-right font-medium">
                   Actions
                 </th>
@@ -3001,7 +3710,7 @@ export default function AdminProducts() {
             </thead>
 
             <tbody>
-              {filteredProducts.map((p) => (
+              {filteredProducts.map(p => (
                 <tr
                   key={p._id}
                   className="border-b border-gray-100 hover:bg-gray-50 transition-colors"
@@ -3035,7 +3744,10 @@ export default function AdminProducts() {
                             <Star className="w-3 h-3 text-[#C8A253] fill-[#C8A253]" />
                           )}
                         </div>
-                        <p className="text-xs text-gray-500">{p.brand}</p>
+
+                        <p className="text-xs text-gray-500">
+                          {p.brand}
+                        </p>
                       </div>
                     </div>
                   </td>
@@ -3065,14 +3777,18 @@ export default function AdminProducts() {
                         Active Deal
                       </span>
                     ) : (
-                      <span className="text-gray-400 text-xs">-</span>
+                      <span className="text-gray-400 text-xs">
+                        -
+                      </span>
                     )}
                   </td>
 
                   <td className="px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
-                        onClick={() => handleToggleFeatured(p._id)}
+                        onClick={() =>
+                          handleToggleFeatured(p._id)
+                        }
                         className={`p-2 rounded-lg transition-colors border ${
                           p.isFeatured
                             ? 'bg-[#C8A253]/10 text-[#C8A253] border-[#C8A253]/30'
@@ -3081,7 +3797,9 @@ export default function AdminProducts() {
                       >
                         <Star
                           className={`w-4 h-4 ${
-                            p.isFeatured ? 'fill-[#C8A253]' : ''
+                            p.isFeatured
+                              ? 'fill-[#C8A253]'
+                              : ''
                           }`}
                         />
                       </button>
@@ -3108,7 +3826,7 @@ export default function AdminProducts() {
         </div>
       )}
 
-      {/* MODAL */}
+      {/* Add/Edit Product */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl">
@@ -3117,6 +3835,7 @@ export default function AdminProducts() {
                 <div className="p-2 rounded-lg bg-[#C8A253]/10">
                   <Package className="w-5 h-5 text-[#C8A253]" />
                 </div>
+
                 <div>
                   <h2 className="text-xl font-serif text-[#C8A253]">
                     {editMode ? 'Edit Product' : 'Add New Product'}
@@ -3134,8 +3853,11 @@ export default function AdminProducts() {
             </div>
 
             <div className="overflow-y-auto max-h-[calc(90vh-140px)] p-6">
-              <form onSubmit={handleSubmit} className="space-y-6">
-                {/* BASIC INFO */}
+              <form
+                onSubmit={handleSubmit}
+                className="space-y-6"
+              >
+                {/* Basic information */}
                 <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
                   <h3 className="text-sm font-medium text-[#C8A253] mb-4 flex items-center gap-2">
                     <Tag className="w-4 h-4" />
@@ -3147,6 +3869,7 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Product Name *
                       </label>
+
                       <input
                         required
                         name="name"
@@ -3160,6 +3883,7 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Short Description *
                       </label>
+
                       <textarea
                         required
                         name="description"
@@ -3167,13 +3891,14 @@ export default function AdminProducts() {
                         onChange={handleChange}
                         rows="3"
                         className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253] transition-all resize-none"
-                      ></textarea>
+                      />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Category *
                       </label>
+
                       <select
                         required
                         name="category"
@@ -3181,9 +3906,17 @@ export default function AdminProducts() {
                         onChange={handleChange}
                         className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
                       >
-                        <option value="">Select category</option>
+                        <option value="">
+                          Select category
+                        </option>
+
                         {productFormCategories.map(category => (
-                          <option key={category} value={category}>{category}</option>
+                          <option
+                            key={category}
+                            value={category}
+                          >
+                            {category}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -3192,6 +3925,7 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Brand *
                       </label>
+
                       <select
                         required
                         name="brand"
@@ -3199,16 +3933,21 @@ export default function AdminProducts() {
                         onChange={handleChange}
                         className="w-full bg-white border border-gray-300 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
                       >
-                        <option value="">Select brand</option>
+                        <option value="">
+                          Select brand
+                        </option>
+
                         {productFormBrands.map(brand => (
-                          <option key={brand} value={brand}>{brand}</option>
+                          <option key={brand} value={brand}>
+                            {brand}
+                          </option>
                         ))}
                       </select>
                     </div>
                   </div>
                 </div>
 
-                {/* PRICING & STOCK */}
+                {/* Pricing and stock */}
                 <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
                   <h3 className="text-sm font-medium text-[#C8A253] mb-4 flex items-center gap-2">
                     <IndianRupee className="w-4 h-4" />
@@ -3220,10 +3959,12 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Base Price (₹)
                       </label>
+
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
                           ₹
                         </span>
+
                         <input
                           type="number"
                           name="price"
@@ -3239,10 +3980,12 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Selling Price (₹)
                       </label>
+
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">
                           ₹
                         </span>
+
                         <input
                           type="number"
                           value={
@@ -3252,7 +3995,7 @@ export default function AdminProducts() {
                               : ''
                           }
                           placeholder="Leave blank if none"
-                          onChange={(e) => {
+                          onChange={e => {
                             const val = e.target.value;
 
                             if (val === '') {
@@ -3264,19 +4007,23 @@ export default function AdminProducts() {
                               const sellingPrice = Number(val);
                               const basePrice =
                                 Number(formData.price) || 0;
+
                               const autoDiscount =
                                 basePrice - sellingPrice;
 
                               setFormData({
                                 ...formData,
                                 discountPrice:
-                                  autoDiscount > 0 ? autoDiscount : 0
+                                  autoDiscount > 0
+                                    ? autoDiscount
+                                    : 0
                               });
                             }
                           }}
                           className="w-full bg-white border border-gray-300 rounded-lg pl-8 pr-4 py-3 text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
                         />
                       </div>
+
                       <p className="text-xs text-gray-500 mt-1">
                         Calculated Discount: ₹
                         {formData.discountPrice || 0}
@@ -3287,6 +4034,7 @@ export default function AdminProducts() {
                       <label className="block text-sm font-medium text-gray-700 mb-1.5">
                         Base Stock *
                       </label>
+
                       <input
                         required
                         type="text"
@@ -3309,9 +4057,12 @@ export default function AdminProducts() {
                           onChange={handleChange}
                           className="sr-only peer"
                         />
-                        <div className="w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-[#C8A253] transition-colors"></div>
-                        <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow peer-checked:translate-x-5 transition-transform"></div>
+
+                        <div className="w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-[#C8A253] transition-colors" />
+
+                        <div className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow peer-checked:translate-x-5 transition-transform" />
                       </div>
+
                       <span className="text-sm font-medium text-gray-600 group-hover:text-gray-900 transition-colors">
                         Product is{' '}
                         {formData.isActive ? 'Active' : 'Hidden'}
@@ -3320,7 +4071,7 @@ export default function AdminProducts() {
                   </div>
                 </div>
 
-                {/* PREMIUM CONTENT: TECH SPECS & HIGHLIGHTS */}
+                {/* Premium content */}
                 <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
                   <h3 className="text-sm font-medium text-[#C8A253] mb-4 flex items-center gap-2">
                     <ListChecks className="w-4 h-4" />
@@ -3333,6 +4084,7 @@ export default function AdminProducts() {
                       <label className="text-sm font-medium text-gray-700">
                         Quick Highlights (Icon & Title)
                       </label>
+
                       <button
                         type="button"
                         onClick={() =>
@@ -3365,8 +4117,8 @@ export default function AdminProducts() {
                       />
 
                       <p className="mt-2 text-xs text-gray-500">
-                        One IconName: Title per line. Existing filled rows
-                        will be kept.
+                        One IconName: Title per line. Existing
+                        filled rows will be kept.
                       </p>
 
                       <button
@@ -3385,11 +4137,14 @@ export default function AdminProducts() {
                     </div>
 
                     {formData.highlights.map((h, i) => (
-                      <div key={i} className="flex gap-2 mb-2">
+                      <div
+                        key={i}
+                        className="flex gap-2 mb-2"
+                      >
                         <input
                           placeholder="Icon (e.g. Battery)"
                           value={h.iconName}
-                          onChange={(e) =>
+                          onChange={e =>
                             handleArrayChange(
                               'highlights',
                               i,
@@ -3403,7 +4158,7 @@ export default function AdminProducts() {
                         <input
                           placeholder="Title (e.g. 24-hour battery)"
                           value={h.title}
-                          onChange={(e) =>
+                          onChange={e =>
                             handleArrayChange(
                               'highlights',
                               i,
@@ -3427,7 +4182,7 @@ export default function AdminProducts() {
                     ))}
                   </div>
 
-                  {/* Promotional Video */}
+                  {/* Promotional video */}
                   <div className="mb-6 p-4 border border-gray-200 rounded-xl bg-white shadow-sm">
                     <label className="flex text-sm text-[#C8A253] font-medium mb-3 gap-2 items-center">
                       <Video size={16} />
@@ -3440,11 +4195,13 @@ export default function AdminProducts() {
                           placeholder="Video URL (e.g. https://... .webm or .mp4)"
                           name="videoUrl"
                           value={
-                            formData.promotionalVideo?.videoUrl || ''
+                            formData.promotionalVideo
+                              ?.videoUrl || ''
                           }
                           onChange={handleVideoChange}
                           className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
                         />
+
                         <p className="text-xs text-gray-500 mt-1">
                           Direct link to your .mp4 or .webm file
                         </p>
@@ -3455,12 +4212,13 @@ export default function AdminProducts() {
                           placeholder="Thumbnail URL (Optional Image Link)"
                           name="thumbnailUrl"
                           value={
-                            formData.promotionalVideo?.thumbnailUrl ||
-                            ''
+                            formData.promotionalVideo
+                              ?.thumbnailUrl || ''
                           }
                           onChange={handleVideoChange}
                           className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
                         />
+
                         <p className="text-xs text-gray-500 mt-1">
                           Image to show before the video plays
                         </p>
@@ -3468,7 +4226,7 @@ export default function AdminProducts() {
                     </div>
                   </div>
 
-                  {/* TECH SPECS */}
+                  {/* Technical specifications */}
                   <div className="mb-6">
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-sm font-medium text-gray-700">
@@ -3508,8 +4266,8 @@ export default function AdminProducts() {
                       />
 
                       <p className="mt-2 text-xs text-gray-500">
-                        One Name: Value per line. Existing filled rows
-                        will be kept.
+                        One Name: Value per line. Existing filled
+                        rows will be kept.
                       </p>
 
                       <button
@@ -3528,11 +4286,14 @@ export default function AdminProducts() {
                     </div>
 
                     {formData.techSpecs.map((spec, i) => (
-                      <div key={i} className="flex gap-2 mb-2">
+                      <div
+                        key={i}
+                        className="flex gap-2 mb-2"
+                      >
                         <input
                           placeholder="Category (e.g. Amplifiers)"
                           value={spec.category}
-                          onChange={(e) =>
+                          onChange={e =>
                             handleArrayChange(
                               'techSpecs',
                               i,
@@ -3550,14 +4311,18 @@ export default function AdminProducts() {
                               ? spec.details.join(', ')
                               : spec.description || ''
                           }
-                          onChange={(e) => {
+                          onChange={e => {
                             const val = e.target.value;
+
                             const detailsArray = val
                               .split(',')
                               .map(item => item.trim())
                               .filter(Boolean);
 
-                            const updated = [...formData.techSpecs];
+                            const updated = [
+                              ...formData.techSpecs
+                            ];
+
                             updated[i].description = val;
                             updated[i].details = detailsArray;
 
@@ -3582,15 +4347,18 @@ export default function AdminProducts() {
                     ))}
                   </div>
 
-                  {/* IN THE BOX */}
+                  {/* In the box */}
                   <div>
                     <div className="flex justify-between items-center mb-2">
                       <label className="text-sm font-medium text-gray-700">
                         What's in the Box?
                       </label>
+
                       <button
                         type="button"
-                        onClick={() => addArrayItem('inTheBox', '')}
+                        onClick={() =>
+                          addArrayItem('inTheBox', '')
+                        }
                         className="text-xs font-semibold text-[#C8A253] hover:text-[#b08d44]"
                       >
                         + Add Item
@@ -3598,11 +4366,14 @@ export default function AdminProducts() {
                     </div>
 
                     {formData.inTheBox.map((item, i) => (
-                      <div key={i} className="flex gap-2 mb-2">
+                      <div
+                        key={i}
+                        className="flex gap-2 mb-2"
+                      >
                         <input
                           placeholder="e.g. Charging Cable"
                           value={item}
-                          onChange={(e) =>
+                          onChange={e =>
                             handleArrayChange(
                               'inTheBox',
                               i,
@@ -3615,7 +4386,9 @@ export default function AdminProducts() {
 
                         <button
                           type="button"
-                          onClick={() => removeArrayItem('inTheBox', i)}
+                          onClick={() =>
+                            removeArrayItem('inTheBox', i)
+                          }
                           className="p-2 bg-red-50 border border-red-100 text-red-500 rounded-lg hover:bg-red-100 hover:text-red-700 transition-colors"
                         >
                           <Trash2 size={16} />
@@ -3625,12 +4398,13 @@ export default function AdminProducts() {
                   </div>
                 </div>
 
-                {/* UNLIMITED LIFESTYLE BANNERS & EDITORIAL CONTENT */}
+                {/* Lifestyle banners */}
                 <div className="bg-gray-50 rounded-xl p-5 border border-[#C8A253]/30 shadow-sm">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-sm font-medium text-[#C8A253] flex items-center gap-2">
                       <LayoutTemplate className="w-4 h-4" />
-                      Lifestyle Banners & Editorial Content (Unlimited)
+                      Lifestyle Banners & Editorial Content
+                      (Unlimited)
                     </h3>
 
                     <span className="text-xs font-medium text-[#C8A253] bg-[#C8A253]/10 px-2 py-1 rounded-md">
@@ -3639,93 +4413,102 @@ export default function AdminProducts() {
                   </div>
 
                   <p className="text-xs text-gray-500 mb-4">
-                    Upload as many images as you want. Add Marshall-style
-                    titles & descriptions for side-by-side editorial layout.
+                    Upload as many images as you want. Add
+                    Marshall-style titles & descriptions for
+                    side-by-side editorial layout.
                   </p>
 
                   <div className="space-y-4">
-                    {formData.lifestyleImages.map((imgObj, idx) => (
-                      <div
-                        key={idx}
-                        className="p-4 bg-white rounded-xl border border-gray-200 flex flex-col md:flex-row gap-4 items-center shadow-sm"
-                      >
-                        <div className="relative group w-32 h-24 shrink-0 rounded-lg border border-gray-200 bg-gray-100 overflow-hidden">
-                          <img
-                            src={imgObj.url}
-                            alt={`Lifestyle ${idx + 1}`}
-                            className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
-                          />
+                    {formData.lifestyleImages.map(
+                      (imgObj, idx) => (
+                        <div
+                          key={idx}
+                          className="p-4 bg-white rounded-xl border border-gray-200 flex flex-col md:flex-row gap-4 items-center shadow-sm"
+                        >
+                          <div className="relative group w-32 h-24 shrink-0 rounded-lg border border-gray-200 bg-gray-100 overflow-hidden">
+                            <img
+                              src={imgObj.url}
+                              alt={`Lifestyle ${idx + 1}`}
+                              className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity"
+                            />
 
-                          <div className="absolute top-1 left-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded shadow-sm">
-                            {idx + 1}
+                            <div className="absolute top-1 left-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded shadow-sm">
+                              {idx + 1}
+                            </div>
+                          </div>
+
+                          <div className="flex-1 w-full space-y-2">
+                            <input
+                              type="text"
+                              placeholder="Heading (e.g. DUST AND WATERPROOF)"
+                              value={imgObj.title || ''}
+                              onChange={e =>
+                                handleLifestyleTextFieldChange(
+                                  idx,
+                                  'title',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-xs focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
+                            />
+
+                            <textarea
+                              rows="2"
+                              placeholder="Description text (e.g. This speaker doesn't mind a swim...)"
+                              value={imgObj.description || ''}
+                              onChange={e =>
+                                handleLifestyleTextFieldChange(
+                                  idx,
+                                  'description',
+                                  e.target.value
+                                )
+                              }
+                              className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-xs focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253] resize-none"
+                            />
+                          </div>
+
+                          <div className="flex md:flex-col gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                moveLifestyleImage(idx, -1)
+                              }
+                              className="p-1.5 bg-gray-100 border border-gray-200 rounded hover:bg-gray-200 text-gray-700 transition-colors"
+                            >
+                              <ChevronLeft size={14} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                moveLifestyleImage(idx, 1)
+                              }
+                              className="p-1.5 bg-gray-100 border border-gray-200 rounded hover:bg-gray-200 text-gray-700 transition-colors"
+                            >
+                              <ChevronRight size={14} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                removeLifestyleImage(idx)
+                              }
+                              className="p-1.5 bg-red-50 text-red-500 border border-red-100 rounded hover:bg-red-100 hover:text-red-700 transition-colors"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         </div>
-
-                        {/* Title and Description Inputs */}
-                        <div className="flex-1 w-full space-y-2">
-                          <input
-                            type="text"
-                            placeholder="Heading (e.g. DUST AND WATERPROOF)"
-                            value={imgObj.title || ''}
-                            onChange={(e) =>
-                              handleLifestyleTextFieldChange(
-                                idx,
-                                'title',
-                                e.target.value
-                              )
-                            }
-                            className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-xs focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253]"
-                          />
-
-                          <textarea
-                            rows="2"
-                            placeholder="Description text (e.g. This speaker doesn't mind a swim...)"
-                            value={imgObj.description || ''}
-                            onChange={(e) =>
-                              handleLifestyleTextFieldChange(
-                                idx,
-                                'description',
-                                e.target.value
-                              )
-                            }
-                            className="w-full bg-gray-50 border border-gray-300 rounded-lg px-3 py-2 text-gray-900 text-xs focus:outline-none focus:border-[#C8A253] focus:ring-1 focus:ring-[#C8A253] resize-none"
-                          />
-                        </div>
-
-                        {/* Controls */}
-                        <div className="flex md:flex-col gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => moveLifestyleImage(idx, -1)}
-                            className="p-1.5 bg-gray-100 border border-gray-200 rounded hover:bg-gray-200 text-gray-700 transition-colors"
-                          >
-                            <ChevronLeft size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => moveLifestyleImage(idx, 1)}
-                            className="p-1.5 bg-gray-100 border border-gray-200 rounded hover:bg-gray-200 text-gray-700 transition-colors"
-                          >
-                            <ChevronRight size={14} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => removeLifestyleImage(idx)}
-                            className="p-1.5 bg-red-50 text-red-500 border border-red-100 rounded hover:bg-red-100 hover:text-red-700 transition-colors"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      )
+                    )}
 
                     <label className="w-full h-20 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 bg-white rounded-xl hover:border-[#C8A253] hover:bg-[#C8A253]/5 cursor-pointer transition-all group shadow-sm">
                       <ImagePlus className="w-5 h-5 text-gray-400 mb-1 group-hover:text-[#C8A253]" />
+
                       <span className="text-xs font-medium text-gray-500 group-hover:text-[#C8A253]">
                         Add Unlimited Banners & Content
                       </span>
+
                       <input
                         type="file"
                         accept="image/*"
@@ -3737,12 +4520,13 @@ export default function AdminProducts() {
                   </div>
                 </div>
 
-                {/* VARIANTS SECTION */}
+                {/* Variants */}
                 <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-sm font-medium text-[#C8A253] flex items-center gap-2">
                       <Boxes className="w-4 h-4" />
                       Product Variants
+
                       <span className="text-xs text-gray-500 font-normal ml-1">
                         (First image = main image)
                       </span>
@@ -3761,6 +4545,7 @@ export default function AdminProducts() {
                   {variants.length === 0 ? (
                     <div className="text-center py-8 border-2 border-dashed border-gray-300 bg-white rounded-xl">
                       <Boxes className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+
                       <p className="text-gray-500 text-sm font-medium">
                         No variants added
                       </p>
@@ -3772,11 +4557,12 @@ export default function AdminProducts() {
                           key={idx}
                           className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm"
                         >
-                         <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center justify-between mb-3">
                             <div className="flex items-center gap-2">
                               <span className="w-6 h-6 rounded-full bg-[#C8A253]/10 text-[#C8A253] text-xs flex items-center justify-center font-bold">
                                 {idx + 1}
                               </span>
+
                               <span className="text-sm font-medium text-gray-900">
                                 {variant.color
                                   ? variant.color.trim()
@@ -3798,9 +4584,10 @@ export default function AdminProducts() {
                               <label className="block text-xs font-medium text-gray-600 mb-1">
                                 Color
                               </label>
+
                               <input
                                 value={variant.color}
-                                onChange={(e) =>
+                                onChange={e =>
                                   handleVariantChange(
                                     idx,
                                     'color',
@@ -3816,10 +4603,11 @@ export default function AdminProducts() {
                               <label className="block text-xs font-medium text-gray-600 mb-1">
                                 Stock
                               </label>
+
                               <input
                                 type="text"
                                 value={variant.stock}
-                                onChange={(e) =>
+                                onChange={e =>
                                   handleVariantChange(
                                     idx,
                                     'stock',
@@ -3835,10 +4623,11 @@ export default function AdminProducts() {
                               <label className="block text-xs font-medium text-gray-600 mb-1">
                                 Price (₹)
                               </label>
+
                               <input
                                 type="number"
                                 value={variant.price}
-                                onChange={(e) =>
+                                onChange={e =>
                                   handleVariantChange(
                                     idx,
                                     'price',
@@ -3863,7 +4652,7 @@ export default function AdminProducts() {
                                   accept="image/*"
                                   multiple
                                   className="hidden"
-                                  onChange={(e) =>
+                                  onChange={e =>
                                     e.target.files.length > 0 &&
                                     handleVariantImageChange(
                                       idx,
@@ -3871,6 +4660,7 @@ export default function AdminProducts() {
                                     )
                                   }
                                 />
+
                                 <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 bg-[#C8A253]/10 text-[#C8A253] rounded-lg hover:bg-[#C8A253]/20 transition-colors">
                                   <ImagePlus className="w-3 h-3" />
                                   Add
@@ -3879,54 +4669,71 @@ export default function AdminProducts() {
                             </div>
 
                             <div className="flex flex-wrap gap-2">
-                              {variant.images?.map((imgObj, imgIdx) => (
-                                <div
-                                  key={imgIdx}
-                                  className={`relative group p-1 bg-gray-50 rounded-lg border ${
-                                    imgObj.type === 'new'
-                                      ? 'border-[#C8A253]'
-                                      : 'border-gray-200'
-                                  }`}
-                                >
-                                  <img
-                                    src={imgObj.url}
-                                    alt=""
-                                    className="w-16 h-16 object-cover rounded-lg border border-gray-200"
-                                  />
+                              {variant.images?.map(
+                                (imgObj, imgIdx) => (
+                                  <div
+                                    key={imgIdx}
+                                    className={`relative group p-1 bg-gray-50 rounded-lg border ${
+                                      imgObj.type === 'new'
+                                        ? 'border-[#C8A253]'
+                                        : 'border-gray-200'
+                                    }`}
+                                  >
+                                    <img
+                                      src={imgObj.url}
+                                      alt=""
+                                      className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                                    />
 
-                                  <div className="absolute top-0 right-0 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        moveImage(idx, imgIdx, -1)
-                                      }
-                                      className="bg-white/90 text-gray-700 rounded shadow-sm p-0.5 hover:bg-white hover:text-gray-900"
-                                    >
-                                      <ChevronLeft size={12} />
-                                    </button>
+                                    <div className="absolute top-0 right-0 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          moveImage(
+                                            idx,
+                                            imgIdx,
+                                            -1
+                                          )
+                                        }
+                                        className="bg-white/90 text-gray-700 rounded shadow-sm p-0.5 hover:bg-white hover:text-gray-900"
+                                      >
+                                        <ChevronLeft
+                                          size={12}
+                                        />
+                                      </button>
 
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        moveImage(idx, imgIdx, 1)
-                                      }
-                                      className="bg-white/90 text-gray-700 rounded shadow-sm p-0.5 hover:bg-white hover:text-gray-900"
-                                    >
-                                      <ChevronRight size={12} />
-                                    </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          moveImage(
+                                            idx,
+                                            imgIdx,
+                                            1
+                                          )
+                                        }
+                                        className="bg-white/90 text-gray-700 rounded shadow-sm p-0.5 hover:bg-white hover:text-gray-900"
+                                      >
+                                        <ChevronRight
+                                          size={12}
+                                        />
+                                      </button>
 
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        removeVariantImage(idx, imgIdx)
-                                      }
-                                      className="bg-red-50 text-red-600 rounded shadow-sm p-0.5 hover:bg-red-100 hover:text-red-700"
-                                    >
-                                      <X size={12} />
-                                    </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          removeVariantImage(
+                                            idx,
+                                            imgIdx
+                                          )
+                                        }
+                                        className="bg-red-50 text-red-600 rounded shadow-sm p-0.5 hover:bg-red-100 hover:text-red-700"
+                                      >
+                                        <X size={12} />
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
-                              ))}
+                                )
+                              )}
                             </div>
                           </div>
                         </div>
@@ -3935,7 +4742,123 @@ export default function AdminProducts() {
                   )}
                 </div>
 
-                {/* Submit Buttons */}
+                {/* Product SEO */}
+                <div className="rounded-xl border border-gray-200 bg-gray-50 p-5">
+                  <h3 className="mb-1 flex items-center gap-2 text-sm font-medium text-[#C8A253]">
+                    <Search className="h-4 w-4" />
+                    SEO & Search Appearance
+                  </h3>
+
+                  <p className="mb-5 text-xs leading-5 text-gray-500">
+                    Optional SEO details for this product.
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    {[
+                      [
+                        'metaTitle',
+                        'SEO Title',
+                        'Product name | TRUEE'
+                      ],
+                      [
+                        'metaDescription',
+                        'Meta Description',
+                        'Write a useful summary of this product.'
+                      ],
+                      [
+                        'focusKeyword',
+                        'Focus Keyword',
+                        'e.g. wireless headphones'
+                      ],
+                      [
+                        'keywords',
+                        'Additional Keywords',
+                        'wireless headphones, bluetooth, TRUEE'
+                      ],
+                      [
+                        'canonicalUrl',
+                        'Canonical URL',
+                        'Paste the full preferred product URL'
+                      ]
+                    ].map(([key, label, placeholder]) => (
+                      <div
+                        key={key}
+                        className={
+                          key === 'metaDescription' ||
+                          key === 'canonicalUrl'
+                            ? 'md:col-span-2'
+                            : ''
+                        }
+                      >
+                        <label
+                          htmlFor={`product-seo-${key}`}
+                          className="mb-1.5 block text-xs font-medium text-gray-600"
+                        >
+                          {label}
+                        </label>
+
+                        {key === 'metaDescription' ? (
+                          <textarea
+                            id={`product-seo-${key}`}
+                            rows={3}
+                            value={seo[key]}
+                            onChange={e => {
+                              setSeoChanged(true);
+
+                              setSeo(prev => ({
+                                ...prev,
+                                [key]: e.target.value
+                              }));
+                            }}
+                            placeholder={placeholder}
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[#C8A253] focus:outline-none focus:ring-1 focus:ring-[#C8A253]"
+                          />
+                        ) : (
+                          <input
+                            id={`product-seo-${key}`}
+                            type={
+                              key === 'canonicalUrl'
+                                ? 'url'
+                                : 'text'
+                            }
+                            value={seo[key]}
+                            onChange={e => {
+                              setSeoChanged(true);
+
+                              setSeo(prev => ({
+                                ...prev,
+                                [key]: e.target.value
+                              }));
+                            }}
+                            placeholder={placeholder}
+                            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-[#C8A253] focus:outline-none focus:ring-1 focus:ring-[#C8A253]"
+                          />
+                        )}
+
+                        {key === 'metaTitle' && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            {seo.metaTitle.length} characters
+                          </p>
+                        )}
+
+                        {key === 'metaDescription' && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            {seo.metaDescription.length}{' '}
+                            characters
+                          </p>
+                        )}
+
+                        {key === 'keywords' && (
+                          <p className="mt-1 text-xs text-gray-400">
+                            Separate keywords with commas.
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Submit */}
                 <div className="flex items-center justify-between pt-4 border-t border-gray-200">
                   <p className="text-xs font-medium text-gray-500">
                     * Required fields
@@ -3954,7 +4877,9 @@ export default function AdminProducts() {
                       type="submit"
                       className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#C8A253] to-[#b08d44] text-white font-semibold shadow-sm hover:shadow-lg hover:shadow-[#C8A253]/20 transition-all duration-300"
                     >
-                      {editMode ? 'Update Product' : 'Save Product'}
+                      {editMode
+                        ? 'Update Product'
+                        : 'Save Product'}
                     </button>
                   </div>
                 </div>
@@ -3964,15 +4889,23 @@ export default function AdminProducts() {
         </div>
       )}
 
-      {/* CATEGORY AND BRAND MANAGEMENT */}
+      {/* Category and brand management */}
       {showOptionsModal && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
               <div>
-                <h2 className="text-xl font-semibold text-[#9b762d]">Manage Categories & Brands</h2>
-                <p className="text-sm text-gray-500 mt-1">Category choose karte waqt header menu select karo. Brands automatically Brands menu mein jayenge.</p>
+                <h2 className="text-xl font-semibold text-[#9b762d]">
+                  Manage Categories & Brands
+                </h2>
+
+                <p className="text-sm text-gray-500 mt-1">
+                  Category choose karte waqt header menu select
+                  karo. Brands automatically Brands menu mein
+                  jayenge.
+                </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => setShowOptionsModal(false)}
@@ -3985,7 +4918,10 @@ export default function AdminProducts() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6">
               <section className="rounded-xl border border-gray-200 p-5">
-                <h3 className="font-semibold text-gray-800 mb-3">Categories</h3>
+                <h3 className="font-semibold text-gray-800 mb-3">
+                  Categories
+                </h3>
+
                 <form
                   className="space-y-2"
                   onSubmit={event => {
@@ -3995,59 +4931,96 @@ export default function AdminProducts() {
                 >
                   <input
                     value={newCategory}
-                    onChange={event => setNewCategory(event.target.value)}
+                    onChange={event =>
+                      setNewCategory(event.target.value)
+                    }
                     maxLength={80}
                     placeholder="Enter category name"
                     className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
                   />
+
                   <select
                     value={newCategoryMenuGroup}
-                    onChange={event => setNewCategoryMenuGroup(event.target.value)}
+                    onChange={event =>
+                      setNewCategoryMenuGroup(
+                        event.target.value
+                      )
+                    }
                     aria-label="Choose the header menu for this category"
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
                   >
                     {HEADER_MENU_GROUPS.map(group => (
-                      <option key={group} value={group}>{group}</option>
+                      <option key={group} value={group}>
+                        {group}
+                      </option>
                     ))}
                   </select>
+
                   <button
                     type="submit"
                     disabled={savingOption}
                     className="rounded-lg bg-[#C8A253] px-4 py-2.5 font-semibold text-white disabled:opacity-60"
-                  >Add Category</button>
+                  >
+                    Add Category
+                  </button>
                 </form>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {categoryOptions.length ? categoryOptions.map(categoryName => {
-                    const category = categoryDetails.find(
-                      item => item.value.toLowerCase() === categoryName.toLowerCase()
-                    );
 
-                    return (
-                      <span key={categoryName} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700">
-                        <span>
-                          {categoryName}
-                          {category?.menuGroup && (
-                            <span className="text-xs text-gray-500"> → {category.menuGroup}</span>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {categoryOptions.length ? (
+                    categoryOptions.map(categoryName => {
+                      const category = categoryDetails.find(
+                        item =>
+                          item.value.toLowerCase() ===
+                          categoryName.toLowerCase()
+                      );
+
+                      return (
+                        <span
+                          key={categoryName}
+                          className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700"
+                        >
+                          <span>
+                            {categoryName}
+
+                            {category?.menuGroup && (
+                              <span className="text-xs text-gray-500">
+                                {' '}→ {category.menuGroup}
+                              </span>
+                            )}
+                          </span>
+
+                          {category?.id && (
+                            <button
+                              type="button"
+                              disabled={savingOption}
+                              onClick={() =>
+                                handleRemoveProductOption(
+                                  category
+                                )
+                              }
+                              aria-label={`Remove category ${categoryName}`}
+                              title="Remove category"
+                              className="text-gray-500 hover:text-red-600 disabled:opacity-40"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           )}
                         </span>
-                        {category?.id && (
-                          <button
-                            type="button"
-                            disabled={savingOption}
-                            onClick={() => handleRemoveProductOption(category)}
-                            aria-label={`Remove category ${categoryName}`}
-                            title="Remove category"
-                            className="text-gray-500 hover:text-red-600 disabled:opacity-40"
-                          ><Trash2 size={14} /></button>
-                        )}
-                      </span>
-                    );
-                  }) : <span className="text-sm text-gray-500">No categories yet</span>}
+                      );
+                    })
+                  ) : (
+                    <span className="text-sm text-gray-500">
+                      No categories yet
+                    </span>
+                  )}
                 </div>
               </section>
 
               <section className="rounded-xl border border-gray-200 p-5">
-                <h3 className="font-semibold text-gray-800 mb-3">Brands</h3>
+                <h3 className="font-semibold text-gray-800 mb-3">
+                  Brands
+                </h3>
+
                 <form
                   className="flex gap-2"
                   onSubmit={event => {
@@ -4057,46 +5030,69 @@ export default function AdminProducts() {
                 >
                   <input
                     value={newBrand}
-                    onChange={event => setNewBrand(event.target.value)}
+                    onChange={event =>
+                      setNewBrand(event.target.value)
+                    }
                     maxLength={80}
                     placeholder="Enter brand name"
                     className="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:border-[#C8A253]"
                   />
+
                   <button
                     type="submit"
                     disabled={savingOption}
                     className="rounded-lg bg-[#C8A253] px-4 py-2.5 font-semibold text-white disabled:opacity-60"
-                  >Add</button>
+                  >
+                    Add
+                  </button>
                 </form>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {brandOptions.length ? brandOptions.map(brandName => {
-                    const brand = brandDetails.find(
-                      item => item.value.toLowerCase() === brandName.toLowerCase()
-                    );
 
-                    return (
-                      <span key={brandName} className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700">
-                        <span>{brandName}</span>
-                        {brand?.id && (
-                          <button
-                            type="button"
-                            disabled={savingOption}
-                            onClick={() => handleRemoveProductOption(brand)}
-                            aria-label={`Remove brand ${brandName}`}
-                            title="Remove brand"
-                            className="text-gray-500 hover:text-red-600 disabled:opacity-40"
-                          ><Trash2 size={14} /></button>
-                        )}
-                      </span>
-                    );
-                  }) : <span className="text-sm text-gray-500">No brands yet</span>}
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {brandOptions.length ? (
+                    brandOptions.map(brandName => {
+                      const brand = brandDetails.find(
+                        item =>
+                          item.value.toLowerCase() ===
+                          brandName.toLowerCase()
+                      );
+
+                      return (
+                        <span
+                          key={brandName}
+                          className="inline-flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-sm text-gray-700"
+                        >
+                          <span>{brandName}</span>
+
+                          {brand?.id && (
+                            <button
+                              type="button"
+                              disabled={savingOption}
+                              onClick={() =>
+                                handleRemoveProductOption(
+                                  brand
+                                )
+                              }
+                              aria-label={`Remove brand ${brandName}`}
+                              title="Remove brand"
+                              className="text-gray-500 hover:text-red-600 disabled:opacity-40"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="text-sm text-gray-500">
+                      No brands yet
+                    </span>
+                  )}
                 </div>
               </section>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

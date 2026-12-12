@@ -1,8 +1,9 @@
+
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/Truee_Luxury_Logo.png" />
+    <link rel="icon" type="image/png" href="/Truee_Luxury_Logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <style>
@@ -20,6 +21,7 @@
         z-index: 9999;
         transition: opacity 0.5s ease;
       }
+
       .loader-text {
         font-family: serif;
         letter-spacing: 0.5em;
@@ -28,13 +30,31 @@
         color: #1a1a1a;
         animation: pulse 2s infinite;
       }
+
       @keyframes pulse {
         0% { opacity: 0.3; }
         50% { opacity: 1; }
         100% { opacity: 0.3; }
       }
     </style>
+
+    <!-- Google Analytics -->
+    <script
+      async
+      src="https://www.googletagmanager.com/gtag/js?id=G-FFPGZHC0Z8"
+    ></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+
+      gtag('js', new Date());
+      gtag('config', 'G-FFPGZHC0Z8');
+    </script>
   </head>
+
   <body>
     <div id="initial-loader">
       <div class="loader-text">Truee Luxury</div>
@@ -47,6 +67,7 @@
     <script>
       window.addEventListener('load', () => {
         const loader = document.getElementById('initial-loader');
+
         if (loader) {
           loader.style.opacity = '0';
           setTimeout(() => loader.remove(), 500);
