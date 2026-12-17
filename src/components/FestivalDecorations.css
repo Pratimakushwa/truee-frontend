@@ -1,0 +1,884 @@
+.truee-festival-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  overflow: hidden;
+  pointer-events: none !important;
+  user-select: none;
+}
+
+.truee-festival-layer * {
+  pointer-events: none !important;
+}
+
+/* Image placement wrapper */
+
+.truee-festival-image-slot {
+  position: absolute;
+  width: var(--festival-width);
+  max-width: 42%;
+}
+
+.truee-festival-layer
+  .truee-festival-image {
+  position: static;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.truee-festival-top-left {
+  top: 8px;
+  left: 8px;
+}
+
+.truee-festival-top-center {
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.truee-festival-top-right {
+  top: 8px;
+  right: 8px;
+}
+
+.truee-festival-bottom-left {
+  bottom: 8px;
+  left: 8px;
+}
+
+.truee-festival-bottom-center {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.truee-festival-bottom-right {
+  bottom: 8px;
+  right: 8px;
+}
+
+/* Snowfall, sparkles and confetti */
+
+.truee-festival-animation {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none !important;
+
+  --festival-fall-height: 700px;
+  --festival-travel-width: 2200px;
+}
+
+.truee-festival-particle {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: var(--particle-color);
+  opacity: var(--particle-opacity);
+
+  animation:
+    truee-festival-fall
+    linear infinite;
+
+  animation-play-state:
+    var(--festival-play-state, running);
+}
+
+.truee-festival-effect-snow
+  .truee-festival-particle {
+  box-shadow: 0 0 5px #ffffff55;
+}
+
+.truee-festival-effect-confetti
+  .truee-festival-particle {
+  border-radius: 1px;
+  animation-name:
+    truee-festival-confetti;
+}
+
+.truee-festival-effect-sparkles
+  .truee-festival-particle {
+  border-radius: 0;
+
+  clip-path: polygon(
+    50% 0,
+    62% 37%,
+    100% 50%,
+    62% 62%,
+    50% 100%,
+    37% 62%,
+    0 50%,
+    37% 37%
+  );
+
+  animation-name:
+    truee-festival-sparkle;
+
+  animation-timing-function:
+    ease-in-out;
+}
+
+/* Optional built-in Santa */
+
+.truee-festival-sleigh {
+  position: absolute;
+  top: 12%;
+  left: -300px;
+  width: 190px;
+
+  animation:
+    truee-festival-sleigh-travel
+    var(--festival-sleigh-duration, 24s)
+    linear infinite;
+
+  animation-play-state:
+    var(--festival-play-state, running);
+
+  filter:
+    drop-shadow(0 5px 6px #0003);
+}
+
+.truee-festival-sleigh svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.truee-festival-animation-header
+  .truee-festival-sleigh {
+  top: 0;
+  width: 115px;
+}
+
+@keyframes truee-festival-fall {
+  from {
+    transform:
+      translate3d(0, -10px, 0);
+  }
+
+  to {
+    transform:
+      translate3d(
+        var(--particle-drift),
+        var(--festival-fall-height),
+        0
+      );
+  }
+}
+
+@keyframes truee-festival-confetti {
+  from {
+    transform:
+      translate3d(0, -10px, 0)
+      rotate(0deg);
+  }
+
+  to {
+    transform:
+      translate3d(
+        var(--particle-drift),
+        var(--festival-fall-height),
+        0
+      )
+      rotate(540deg);
+  }
+}
+
+@keyframes truee-festival-sparkle {
+  0%,
+  100% {
+    transform:
+      scale(0.3) rotate(0deg);
+
+    opacity: 0.08;
+  }
+
+  50% {
+    transform:
+      scale(1.5) rotate(90deg);
+
+    opacity:
+      var(--particle-opacity);
+  }
+}
+
+@keyframes truee-festival-sleigh-travel {
+  from {
+    transform:
+      translate3d(0, 0, 0);
+  }
+
+  to {
+    transform:
+      translate3d(
+        var(--festival-travel-width),
+        0,
+        0
+      );
+  }
+}
+
+/* Festive navbar: one row, no extra top strip */
+
+header:has(> .truee-festival-layer) {
+  display: grid !important;
+
+  grid-template-areas:
+    "logo santa navigation actions";
+
+  grid-template-columns:
+    140px
+    110px
+    minmax(0, 1fr)
+    160px;
+
+  gap: 16px;
+  align-items: center;
+
+  height: 75px !important;
+
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+
+  background: linear-gradient(
+    110deg,
+    #0b1422 0%,
+    #10221c 100%
+  ) !important;
+
+  border-color:
+    rgba(227, 206, 149, 0.18)
+    !important;
+}
+
+/* Logo */
+
+header:has(> .truee-festival-layer)
+  > div:has(
+    > a[aria-label="Truee home"]
+  ) {
+  grid-area: logo;
+  min-width: 0;
+  justify-content:
+    flex-start !important;
+}
+
+/* Main navigation */
+
+header:has(> .truee-festival-layer)
+  > nav[aria-label="Main navigation"] {
+  grid-area: navigation;
+  min-width: 0;
+  justify-content: center;
+
+  gap:
+    clamp(6px, 0.65vw, 12px)
+    !important;
+}
+
+header:has(> .truee-festival-layer)
+  > nav[aria-label="Main navigation"]
+  > div
+  > a {
+  font-size:
+    clamp(9px, 0.65vw, 11px)
+    !important;
+}
+
+/* Profile, wishlist and cart */
+
+header:has(> .truee-festival-layer)
+  > div:has(
+    > button[aria-label^="Open cart"]
+  ) {
+  grid-area: actions;
+  min-width: 0;
+}
+
+/* Inline search */
+
+header:has(> .truee-festival-layer)
+  > div:has(
+    > form[role="search"]
+  ) {
+  grid-area: navigation;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Put uploaded Santa into the navbar grid */
+
+header:has(> .truee-festival-layer)
+  > .truee-festival-layer {
+  display: contents;
+}
+
+header:has(> .truee-festival-layer)
+  > .truee-festival-layer
+  > .truee-festival-image-slot {
+  grid-area: santa;
+
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+
+  width: 110px;
+  height: 66px;
+  max-width: none;
+
+  align-self: center;
+  justify-self: center;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  z-index: 35;
+}
+
+header:has(> .truee-festival-layer)
+  .truee-festival-image-slot
+  > .truee-festival-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+header:has(> .truee-festival-layer)
+  > .truee-festival-layer
+  > .truee-festival-animation {
+  z-index: 30;
+}
+
+/* White navbar text; dropdown colours stay original */
+
+header:has(> .truee-festival-layer)
+  > nav[aria-label="Main navigation"]
+  > div
+  > a,
+header:has(> .truee-festival-layer)
+  > div[class~="flex-1"]
+  > a,
+header:has(> .truee-festival-layer)
+  > div[class~="flex-1"]
+  > a
+  > span,
+header:has(> .truee-festival-layer)
+  > div[class~="flex-1"]
+  > button,
+header:has(> .truee-festival-layer)
+  > div[class~="flex-1"]
+  > div.group
+  > a {
+  color: #ffffff !important;
+}
+
+header:has(> .truee-festival-layer)
+  > div[class~="flex-1"]
+  > a
+  > img {
+  filter:
+    brightness(0)
+    invert(1) !important;
+}
+
+header:has(> .truee-festival-layer)
+  > nav[aria-label="Main navigation"]
+  > div
+  > a::after {
+  background-color:
+    #e5c780 !important;
+}
+
+header:has(> .truee-festival-layer)
+  button[aria-label^="Open cart"]
+  > span {
+  background: #f8f4e8 !important;
+  color: #111827 !important;
+}
+
+/* Mobile dropdown starts below the normal navbar */
+
+header:has(> .truee-festival-layer)
+  > #mobile-main-navigation {
+  top: 75px !important;
+
+  max-height:
+    calc(100dvh - 75px)
+    !important;
+}
+
+[class~="h-[75px]"][class~="w-full"]:has(
+  + header > .truee-festival-layer
+) {
+  height: 75px !important;
+}
+
+/* Hero: keep existing images and apply festive colours */
+
+section[aria-label="Featured products"]:has(
+  > .truee-festival-layer
+) {
+  margin-top: 0;
+
+  background: linear-gradient(
+    110deg,
+    #0b1422 0%,
+    #17472f 100%
+  ) !important;
+}
+
+section[aria-label="Featured products"]:has(
+  > .truee-festival-layer
+)
+  > [role="group"]
+  > div
+  > div {
+  background: linear-gradient(
+    110deg,
+    #0b1422 0%,
+    #17472f 100%
+  ) !important;
+}
+
+section[aria-label="Featured products"]:has(
+  > .truee-festival-layer
+)
+  > [role="group"]
+  > div
+  > a
+  > div[aria-hidden="true"] {
+  background-image: linear-gradient(
+    to right,
+    transparent,
+    #0b1422
+  ) !important;
+}
+
+/* Move Snowman higher */
+
+section[aria-label="Featured products"]
+  > .truee-festival-layer
+  > .truee-festival-bottom-left,
+section[aria-label="Featured products"]
+  > .truee-festival-layer
+  > .truee-festival-bottom-center,
+section[aria-label="Featured products"]
+  > .truee-festival-layer
+  > .truee-festival-bottom-right {
+  bottom: clamp(42px, 8vh, 84px);
+}
+
+/* Tablet / smaller desktop */
+
+@media (max-width: 1535px) {
+  header:has(> .truee-festival-layer) {
+    grid-template-areas:
+      "menu logo santa actions";
+
+    grid-template-columns:
+      32px
+      minmax(120px, 1fr)
+      100px
+      auto;
+
+    gap: 12px;
+  }
+
+  header:has(> .truee-festival-layer)
+    > div:has(
+      > button[
+        aria-controls="mobile-main-navigation"
+      ]
+    ) {
+    grid-area: menu;
+    display: flex !important;
+    align-items: center;
+  }
+
+  header:has(> .truee-festival-layer)
+    > nav[
+      aria-label="Main navigation"
+    ] {
+    display: none !important;
+  }
+
+  header:has(> .truee-festival-layer)
+    > #mobile-main-navigation {
+    display: flex !important;
+  }
+
+  header:has(> .truee-festival-layer)
+    > .truee-festival-layer
+    > .truee-festival-image-slot {
+    width: 100px;
+    height: 60px;
+  }
+
+  header:has(> .truee-festival-layer)
+    > div:has(
+      > form[role="search"]
+    ) {
+    grid-area: auto;
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  header:has(
+    > .truee-festival-layer
+  ):has(
+    > div > form[role="search"]
+  )
+    > div:has(
+      > a[aria-label="Truee home"]
+    ),
+  header:has(
+    > .truee-festival-layer
+  ):has(
+    > div > form[role="search"]
+  )
+    > .truee-festival-layer
+    > .truee-festival-image-slot {
+    display: none !important;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 767px) {
+  .truee-festival-image-slot {
+    width:
+      var(--festival-mobile-width);
+  }
+
+  .truee-festival-layer
+    .truee-festival-desktop-only {
+    display: none;
+  }
+
+  .truee-festival-animation-desktop {
+    display: none;
+  }
+
+  .truee-festival-animation-hero
+    .truee-festival-sleigh {
+    width: 130px;
+  }
+
+  .truee-festival-animation-header
+    .truee-festival-sleigh {
+    width: 100px;
+  }
+
+  .truee-festival-particle:nth-child(
+    n + 31
+  ) {
+    display: none;
+  }
+
+  header:has(> .truee-festival-layer) {
+    grid-template-columns:
+      28px
+      minmax(70px, 1fr)
+      66px
+      auto;
+
+    gap: 6px;
+
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  header:has(> .truee-festival-layer)
+    > .truee-festival-layer
+    > .truee-festival-image-slot {
+    width: 66px;
+    height: 54px;
+  }
+
+  header:has(> .truee-festival-layer)
+    > .truee-festival-layer
+    > .truee-festival-desktop-only {
+    display: none !important;
+  }
+
+  section[
+    aria-label="Featured products"
+  ]:has(
+    > .truee-festival-layer
+  )
+    > [role="group"]
+    > div
+    > a
+    > div[aria-hidden="true"] {
+    background-image: linear-gradient(
+      to top,
+      #0b1422,
+      transparent
+    ) !important;
+  }
+}
+
+/* Respect reduced-motion preference */
+
+@media (prefers-reduced-motion: reduce) {
+  .truee-festival-particle,
+  .truee-festival-sleigh {
+    display: none;
+    animation: none !important;
+  }
+}
+/* Santa: BRANDS aur Search icons ke beech */
+
+@media (min-width: 1536px) {
+  header:has(> .truee-festival-layer) {
+    grid-template-areas:
+      "logo navigation santa actions";
+
+    grid-template-columns:
+      140px
+      minmax(0, 1fr)
+      110px
+      160px;
+  }
+}
+
+/* Snowman: product-name wale area ke right mein */
+
+@media (min-width: 768px) {
+  section[aria-label="Featured products"]
+    > .truee-festival-layer
+    > .truee-festival-image-slot {
+    top: 40%;
+    bottom: auto;
+    left: auto;
+    right: 24px;
+
+    transform: translateY(-50%);
+
+    width: min(
+      var(--festival-width),
+      160px
+    );
+
+    max-width: 22%;
+  }
+
+  /* Text aur Snowman ke beech jagah */
+
+  section[aria-label="Featured products"]:has(
+    > .truee-festival-layer
+    > .truee-festival-image-slot
+  )
+    > [role="group"]
+    > div
+    > div {
+    padding-right: 200px;
+  }
+}
+
+/* Mobile placement */
+
+@media (max-width: 767px) {
+  section[aria-label="Featured products"]
+    > .truee-festival-layer
+    > .truee-festival-image-slot {
+    top: 57%;
+    bottom: auto;
+    left: auto;
+    right: 12px;
+
+    transform: none;
+
+    width: min(
+      var(--festival-mobile-width),
+      64px
+    );
+  }
+
+  section[aria-label="Featured products"]:has(
+    > .truee-festival-layer
+    > .truee-festival-image-slot
+  )
+    > [role="group"]
+    > div
+    > div {
+    padding-left: 20px;
+    padding-right: 88px;
+  }
+}
+/* Moving Santa ko navbar ke neeche rakho */
+.truee-festival-animation-hero .truee-festival-sleigh {
+  width: 140px !important;
+  top: 80px !important;
+}
+
+@media (max-width: 767px) {
+  .truee-festival-animation-hero .truee-festival-sleigh {
+    width: 95px !important;
+    top: 90px !important;
+  }
+}
+/* Sirf moving Santa ki image ka direction badlega */
+.truee-festival-animation-hero .truee-festival-sleigh > img {
+  transform: scaleX(-1);
+}
+section[aria-label="Featured products"]
+  > .truee-festival-layer
+  > .truee-festival-image-slot[data-festival-image-target="hero"] {
+  top: auto !important;
+  bottom: 35px !important;
+  right: 24px !important;
+  left: auto !important;
+  transform: none !important;
+}
+
+@media (max-width: 767px) {
+  section[aria-label="Featured products"]
+    > .truee-festival-layer
+    > .truee-festival-image-slot[data-festival-image-target="hero"] {
+    bottom: 20px !important;
+    right: 12px !important;
+  }
+}
+@media (max-width: 767px) {
+  /* Navbar background transparent */
+  header:has(> .truee-festival-layer) {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Hero snowman: product naam ke right side */
+ 
+}
+/* Navbar Santa ke peeche golden sparkle trail */
+header
+  > .truee-festival-layer
+  > .truee-festival-image-slot[data-festival-image-target="header"]::before {
+  content: "";
+  position: absolute;
+  left: 76%;
+  top: 52%;
+  width: 65px;
+  height: 30px;
+  pointer-events: none;
+  z-index: 0;
+
+  background:
+    radial-gradient(circle at 8% 76%, #fff9d2 0 1.5px, transparent 3px),
+    radial-gradient(circle at 18% 65%, #ffd773 0 1px, transparent 2.5px),
+    radial-gradient(circle at 30% 70%, #fff9d2 0 1.5px, transparent 3px),
+    radial-gradient(circle at 40% 48%, #ffda83 0 1px, transparent 2.5px),
+    radial-gradient(circle at 52% 53%, #fff5bd 0 1.5px, transparent 3px),
+    radial-gradient(circle at 65% 32%, #ffd773 0 1px, transparent 2.5px),
+    radial-gradient(circle at 78% 38%, #fff9d2 0 1px, transparent 2px),
+    radial-gradient(circle at 91% 18%, #ffe6a0 0 0.8px, transparent 2px);
+
+  filter: drop-shadow(0 0 3px #ffd36b);
+  animation: truee-santa-sparkles 1.8s ease-in-out infinite;
+}
+
+/* Ek chhota twinkling star */
+header
+  > .truee-festival-layer
+  > .truee-festival-image-slot[data-festival-image-target="header"]::after {
+  content: "";
+  position: absolute;
+  left: calc(76% + 28px);
+  top: 62%;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  background: #fff4be;
+
+  clip-path: polygon(
+    50% 0%, 61% 39%,
+    100% 50%, 61% 61%,
+    50% 100%, 39% 61%,
+    0% 50%, 39% 39%
+  );
+
+  filter: drop-shadow(0 0 4px #ffd36b);
+  animation: truee-santa-star 1.4s ease-in-out infinite;
+}
+
+@keyframes truee-santa-sparkles {
+  0%, 100% {
+    opacity: 0.4;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes truee-santa-star {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.65);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 767px) {
+  header
+    > .truee-festival-layer
+    > .truee-festival-image-slot[data-festival-image-target="header"]::before {
+    width: 42px;
+    height: 22px;
+  }
+
+  header
+    > .truee-festival-layer
+    > .truee-festival-image-slot[data-festival-image-target="header"]::after {
+    left: calc(76% + 18px);
+    width: 6px;
+    height: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header
+    > .truee-festival-layer
+    > .truee-festival-image-slot[data-festival-image-target="header"]::before,
+  header
+    > .truee-festival-layer
+    > .truee-festival-image-slot[data-festival-image-target="header"]::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Homepage ke top par transparent navbar */
+  header[data-nav-transparent="true"]:has(
+    > .truee-festival-layer
+  ) {
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Scroll ke baad navbar clearly visible rahe */
+  header[data-nav-transparent="false"]:has(
+    > .truee-festival-layer
+  ) {
+    background: #0b1422 !important;
+    background-image: none !important;
+    box-shadow: 0 3px 14px rgb(0 0 0 / 12%) !important;
+  }
+}
+

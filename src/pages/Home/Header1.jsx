@@ -1,4 +1,5 @@
 
+
 // import React, { useState, useEffect, useRef } from "react";
 // import { useNavigate, Link, useLocation } from "react-router-dom";
 // import {
@@ -28,7 +29,7 @@
 //   "Truee",
 //   "Outln",
 //   "Milagrow",
-//   	"Sonodyne",
+//   "Sonodyne",
 //   "Sony",
 //   "Shokz",
 //   "Withings",
@@ -37,14 +38,13 @@
 //   "JBL",
 //   "Bose",
 //   "polar",
-//    "SlidersHorizontal",
+//   "SlidersHorizontal",
 //   "Coffee",
 //   "BatteryFull",
 //   "Scale",
 //   "Volume1",
 //   "Package",
-//   	"Aether EduLabs",
-  
+//   "Aether EduLabs",
 // ];
 
 // const NAV_CATEGORIES = [
@@ -104,11 +104,11 @@
 //       { label: "Muscle Stimulator", keyword: "Muscle Stimulator" },
 //       { label: "Roller Table", keyword: "Roller Table" },
 //       { label: "Coffee Makers ", keyword: "Coffee Makers " },
-//       { label: "	Handheld Milk Frother ", keyword: "	Handheld Milk Frother " },
-//       { label: "	Coffee Accessories, ", keyword: "	Coffee Accessories, " },
-//       { label: "	Air Purifiers", keyword: "	Air Purifiers" },
-//       { label: "	Robot Vacuum Cleaners", keyword: "	Robot Vacuum Cleaners" },
-//       { label: "	AI Labs and Educational Kits", keyword: "	AI Labs and Educational Kits" },
+//       { label: "Handheld Milk Frother ", keyword: "Handheld Milk Frother " },
+//       { label: "Coffee Accessories, ", keyword: "Coffee Accessories, " },
+//       { label: "Air Purifiers", keyword: "Air Purifiers" },
+//       { label: "Robot Vacuum Cleaners", keyword: "Robot Vacuum Cleaners" },
+//       { label: "AI Labs and Educational Kits", keyword: "AI Labs and Educational Kits" },
 //     ],
 //   },
 //   {
@@ -387,6 +387,8 @@
 //   const [cartCount, setCartCount] = useState(0);
 //   const [scrolled, setScrolled] = useState(false);
 //   const [closeDropdown, setCloseDropdown] = useState(false);
+//   const [managedCategories, setManagedCategories] = useState([]);
+//   const [managedBrands, setManagedBrands] = useState([]);
 
 //   const dropdownTimerRef = useRef(null);
 //   const { scrollY } = useScroll();
@@ -397,6 +399,34 @@
 
 //   useEffect(() => {
 //     return () => clearTimeout(dropdownTimerRef.current);
+//   }, []);
+
+//   // Load active categories and brands added from Admin Product Inventory.
+//   useEffect(() => {
+//     let cancelled = false;
+
+//     const fetchManagedOptions = async () => {
+//       try {
+//         const { data } = await axiosInstance.get('/products/options/public');
+
+//         if (!cancelled && data.success) {
+//           setManagedCategories(
+//             Array.isArray(data.categories) ? data.categories : []
+//           );
+//           setManagedBrands(
+//             Array.isArray(data.brands) ? data.brands : []
+//           );
+//         }
+//       } catch (error) {
+//         if (!cancelled) console.error('Failed to load header options:', error);
+//       }
+//     };
+
+//     void fetchManagedOptions();
+
+//     return () => {
+//       cancelled = true;
+//     };
 //   }, []);
 
 //   useEffect(() => {
@@ -459,12 +489,38 @@
 //     );
 //   };
 
+//   const navCategories = NAV_CATEGORIES.map((category) => {
+//     const existingLabels = new Set(
+//       category.sub.map((item) => item.label.trim().toLowerCase())
+//     );
+//     const newItems = managedCategories
+//       .filter((item) => item.menuGroup === category.label && item.value)
+//       .filter((item) => !existingLabels.has(item.value.trim().toLowerCase()))
+//       .map((item) => ({
+//         label: item.value,
+//         keyword: item.value,
+//       }));
+
+//     return {
+//       ...category,
+//       sub: [...category.sub, ...newItems],
+//     };
+//   });
+
+//   const allBrands = [
+//     ...new Map(
+//       [...staticBrands, ...managedBrands]
+//         .filter((brand) => typeof brand === 'string' && brand.trim())
+//         .map((brand) => [brand.trim().toLowerCase(), brand.trim()])
+//     ).values(),
+//   ];
+
 //   const categoriesWithBrands = [
-//     ...NAV_CATEGORIES,
+//     ...navCategories,
 //     {
 //       label: "BRANDS",
 //       keyword: "Brand",
-//       sub: staticBrands.map((brand) => ({
+//       sub: allBrands.map((brand) => ({
 //         label: brand,
 //         keyword: brand,
 //       })),
@@ -564,7 +620,7 @@
 //             aria-label="Main navigation"
 //             className="hidden xl:flex items-center h-full gap-3 2xl:gap-6 relative z-50"
 //           >
-//             {NAV_CATEGORIES.map((category) => {
+//             {navCategories.map((category) => {
 //               const isActive =
 //                 location.pathname === "/shop" &&
 //                 activeSearch === category.keyword;
@@ -650,7 +706,7 @@
 //                   </div>
 
 //                   <ul className="w-full max-h-[60vh] overflow-y-auto custom-scrollbar">
-//                     {staticBrands.map((brand) => (
+//                     {allBrands.map((brand) => (
 //                       <li key={brand}>
 //                         <Link
 //                           to={getBrandUrl(brand)}
@@ -975,8 +1031,18 @@
 //   );
 // }
 
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+} from 'react';
+
+import {
+  useNavigate,
+  Link,
+  useLocation,
+} from 'react-router-dom';
+
 import {
   Search,
   User,
@@ -989,205 +1055,389 @@ import {
   LogOut,
   Package,
   ChevronDown,
-} from "lucide-react";
-import axiosInstance from "../../utils/axiosInstance";
-import { useAuth } from "../../context/AuthContext";
-import Cart from "../Cart";
-import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+} from 'lucide-react';
+
+import axiosInstance from '../../utils/axiosInstance';
+
+import {
+  useAuth,
+} from '../../context/AuthContext';
+
+import Cart from '../Cart';
+
+import FestivalDecorations from '../../components/FestivalDecorations';
+
+import {
+  motion,
+  useScroll,
+  useMotionValueEvent,
+} from 'framer-motion';
 
 const staticBrands = [
-  "Noise",
-  "Marshall",
-  "Devialet",
-  "Sonos",
-  "Bang & Olufsen",
-  "Truee",
-  "Outln",
-  "Milagrow",
-  "Sonodyne",
-  "Sony",
-  "Shokz",
-  "Withings",
-  "Therabody",
-  "Bowers & Wilkins",
-  "JBL",
-  "Bose",
-  "polar",
-  "SlidersHorizontal",
-  "Coffee",
-  "BatteryFull",
-  "Scale",
-  "Volume1",
-  "Package",
-  "Aether EduLabs",
+  'Noise',
+  'Marshall',
+  'Devialet',
+  'Sonos',
+  'Bang & Olufsen',
+  'Truee',
+  'Outln',
+  'Milagrow',
+  'Sonodyne',
+  'Sony',
+  'Shokz',
+  'Withings',
+  'Therabody',
+  'Bowers & Wilkins',
+  'JBL',
+  'Bose',
+  'polar',
+  'SlidersHorizontal',
+  'Coffee',
+  'BatteryFull',
+  'Scale',
+  'Volume1',
+  'Package',
+  'Aether EduLabs',
 ];
 
 const NAV_CATEGORIES = [
   {
-    label: "SPEAKERS",
-    keyword: "Speaker",
+    label: 'SPEAKERS',
+    keyword: 'Speaker',
+
     sub: [
-      { label: "Karaoke Speakers", keyword: "Karaoke" },
-      { label: "Home Theater Speakers", keyword: "Home Theater" },
-      { label: "Party Speakers", keyword: "Party" },
-      { label: "Portable Speakers", keyword: "Portable" },
-      { label: "Smart Speaker", keyword: "Smart Speaker" },
-      { label: "Power Speakers", keyword: "Power" },
-    ],
-  },
-  {
-    label: "HEADPHONES",
-    keyword: "Headphone",
-    sub: [
-      { label: "Wired Headphones", keyword: "Wired Headphone" },
-      { label: "Wireless Headphones", keyword: "Wireless Headphone" },
       {
-        label: "Bone Conduction Headphones",
-        keyword: "Bone Conduction Headphones",
+        label: 'Karaoke Speakers',
+        keyword: 'Karaoke',
+      },
+      {
+        label: 'Home Theater Speakers',
+        keyword: 'Home Theater',
+      },
+      {
+        label: 'Party Speakers',
+        keyword: 'Party',
+      },
+      {
+        label: 'Portable Speakers',
+        keyword: 'Portable',
+      },
+      {
+        label: 'Smart Speaker',
+        keyword: 'Smart Speaker',
+      },
+      {
+        label: 'Power Speakers',
+        keyword: 'Power',
       },
     ],
   },
+
   {
-    label: "EARPHONES",
-    keyword: "Earphone",
+    label: 'HEADPHONES',
+    keyword: 'Headphone',
+
     sub: [
-      { label: "Wired Earphones", keyword: "Wired Earphone" },
       {
-        label: "In-Ear Monitors (IEM)",
-        keyword: "In-Ear Monitors (IEM)",
+        label: 'Wired Headphones',
+        keyword: 'Wired Headphone',
       },
-      { label: "Truly Wireless Earbuds", keyword: "TWS" },
+      {
+        label: 'Wireless Headphones',
+        keyword: 'Wireless Headphone',
+      },
+      {
+        label:
+          'Bone Conduction Headphones',
+        keyword:
+          'Bone Conduction Headphones',
+      },
     ],
   },
+
   {
-    label: "SMARTWATCHES",
-    keyword: "Smartwatch",
+    label: 'EARPHONES',
+    keyword: 'Earphone',
+
     sub: [
-      { label: "Hybrid Smartwatches", keyword: "Hybrid" },
-      { label: "Active & Rugged", keyword: "Rugged" },
-      { label: "Health & Fitness", keyword: "Health" },
+      {
+        label: 'Wired Earphones',
+        keyword: 'Wired Earphone',
+      },
+      {
+        label: 'In-Ear Monitors (IEM)',
+        keyword: 'In-Ear Monitors (IEM)',
+      },
+      {
+        label: 'Truly Wireless Earbuds',
+        keyword: 'TWS',
+      },
     ],
   },
+
   {
-    label: "BEAUTY & WELLNESS",
-    keyword: "Beauty & Wellness",
+    label: 'SMARTWATCHES',
+    keyword: 'Smartwatch',
+
     sub: [
-      { label: "Beauty", keyword: "Beauty" },
-      { label: "Wellness", keyword: "Wellness" },
-      { label: "Foam Roller", keyword: "Foam Roller" },
-      { label: "Massager", keyword: "Massager" },
-      { label: "Muscle Stimulator", keyword: "Muscle Stimulator" },
-      { label: "Roller Table", keyword: "Roller Table" },
-      { label: "Coffee Makers ", keyword: "Coffee Makers " },
-      { label: "Handheld Milk Frother ", keyword: "Handheld Milk Frother " },
-      { label: "Coffee Accessories, ", keyword: "Coffee Accessories, " },
-      { label: "Air Purifiers", keyword: "Air Purifiers" },
-      { label: "Robot Vacuum Cleaners", keyword: "Robot Vacuum Cleaners" },
-      { label: "AI Labs and Educational Kits", keyword: "AI Labs and Educational Kits" },
+      {
+        label: 'Hybrid Smartwatches',
+        keyword: 'Hybrid',
+      },
+      {
+        label: 'Active & Rugged',
+        keyword: 'Rugged',
+      },
+      {
+        label: 'Health & Fitness',
+        keyword: 'Health',
+      },
     ],
   },
+
   {
-    label: "HOME THEATER",
-    keyword: "Home Theater",
+    label: 'BEAUTY & WELLNESS',
+    keyword: 'Beauty & Wellness',
+
     sub: [
-      { label: "Home Theater Setup", keyword: "Home Theater" },
-      { label: "Soundbars", keyword: "Soundbar" },
-      { label: "Subwoofers", keyword: "Subwoofer" },
-      { label: "Amplifier", keyword: "Amplifier" },
-      { label: "Projector", keyword: "Projector" },
+      {
+        label: 'Beauty',
+        keyword: 'Beauty',
+      },
+      {
+        label: 'Wellness',
+        keyword: 'Wellness',
+      },
+      {
+        label: 'Foam Roller',
+        keyword: 'Foam Roller',
+      },
+      {
+        label: 'Massager',
+        keyword: 'Massager',
+      },
+      {
+        label: 'Muscle Stimulator',
+        keyword: 'Muscle Stimulator',
+      },
+      {
+        label: 'Roller Table',
+        keyword: 'Roller Table',
+      },
+      {
+        label: 'Coffee Makers ',
+        keyword: 'Coffee Makers ',
+      },
+      {
+        label: 'Handheld Milk Frother ',
+        keyword: 'Handheld Milk Frother ',
+      },
+      {
+        label: 'Coffee Accessories, ',
+        keyword: 'Coffee Accessories, ',
+      },
+      {
+        label: 'Air Purifiers',
+        keyword: 'Air Purifiers',
+      },
+      {
+        label: 'Robot Vacuum Cleaners',
+        keyword: 'Robot Vacuum Cleaners',
+      },
+      {
+        label: 'AI Labs and Educational Kits',
+        keyword: 'AI Labs and Educational Kits',
+      },
+    ],
+  },
+
+  {
+    label: 'HOME THEATER',
+    keyword: 'Home Theater',
+
+    sub: [
+      {
+        label: 'Home Theater Setup',
+        keyword: 'Home Theater',
+      },
+      {
+        label: 'Soundbars',
+        keyword: 'Soundbar',
+      },
+      {
+        label: 'Subwoofers',
+        keyword: 'Subwoofer',
+      },
+      {
+        label: 'Amplifier',
+        keyword: 'Amplifier',
+      },
+      {
+        label: 'Projector',
+        keyword: 'Projector',
+      },
     ],
   },
 ];
 
 const getSearchUrl = (term) =>
-  `/shop?search=${encodeURIComponent(String(term).trim())}`;
+  `/shop?search=${encodeURIComponent(
+    String(term).trim()
+  )}`;
 
 const getBrandUrl = (brand) =>
-  `/shop?brand=${encodeURIComponent(brand)}`;
+  `/shop?brand=${encodeURIComponent(
+    brand
+  )}`;
 
-const SearchInline = ({ onClose, navigate }) => {
-  const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
-  const [recentSearches, setRecentSearches] = useState([]);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
+const SearchInline = ({
+  onClose,
+  navigate,
+}) => {
+  const [query, setQuery] =
+    useState('');
 
-  const searchContainerRef = useRef(null);
+  const [
+    suggestions,
+    setSuggestions,
+  ] = useState([]);
+
+  const [
+    recentSearches,
+    setRecentSearches,
+  ] = useState([]);
+
+  const [
+    showDropdown,
+    setShowDropdown,
+  ] = useState(false);
+
+  const [
+    isSearching,
+    setIsSearching,
+  ] = useState(false);
+
+  const searchContainerRef =
+    useRef(null);
 
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        searchContainerRef.current &&
-        !searchContainerRef.current.contains(event.target)
-      ) {
-        onClose();
-      }
-    };
+    const handleClickOutside =
+      (event) => {
+        if (
+          searchContainerRef.current &&
+          !searchContainerRef.current.contains(
+            event.target
+          )
+        ) {
+          onClose();
+        }
+      };
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener(
+      'mousedown',
+      handleClickOutside
+    );
 
     return () =>
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener(
+        'mousedown',
+        handleClickOutside
+      );
   }, [onClose]);
 
-  const fetchRecentSearches = async () => {
-    try {
-      const guestId = localStorage.getItem("guestId");
-      const params = new URLSearchParams({ type: "search" });
+  const fetchRecentSearches =
+    async () => {
+      try {
+        const guestId =
+          localStorage.getItem(
+            'guestId'
+          );
 
-      if (guestId) params.set("guestId", guestId);
+        const params =
+          new URLSearchParams({
+            type: 'search',
+          });
 
-      const { data } = await axiosInstance.get(
-        `/history?${params.toString()}`
-      );
+        if (guestId) {
+          params.set(
+            'guestId',
+            guestId
+          );
+        }
 
-      if (data.success && Array.isArray(data.history)) {
-        const searches = data.history
-          .map((item) => item.searchQuery)
-          .filter(Boolean);
+        const { data } =
+          await axiosInstance.get(
+            `/history?${params.toString()}`
+          );
 
-        setRecentSearches([...new Set(searches)].slice(0, 5));
+        if (
+          data.success &&
+          Array.isArray(
+            data.history
+          )
+        ) {
+          const searches =
+            data.history
+              .map(
+                (item) =>
+                  item.searchQuery
+              )
+              .filter(Boolean);
+
+          setRecentSearches(
+            [...new Set(searches)]
+              .slice(0, 5)
+          );
+        }
+      } catch (error) {
+        console.error(error);
       }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+    };
 
   useEffect(() => {
     let cancelled = false;
 
-    const timer = setTimeout(async () => {
-      if (!query.trim()) {
-        setSuggestions([]);
-        setIsSearching(false);
-        return;
-      }
-
-      setIsSearching(true);
-
-      try {
-        const { data } = await axiosInstance.get(
-          `/products/search-suggestions?q=${encodeURIComponent(
-            query.trim()
-          )}`
-        );
-
-        if (!cancelled) {
-          setSuggestions(
-            data.success && Array.isArray(data.suggestions)
-              ? data.suggestions
-              : []
-          );
-        }
-      } catch (error) {
-        if (!cancelled) {
+    const timer = setTimeout(
+      async () => {
+        if (!query.trim()) {
           setSuggestions([]);
-          console.error(error);
+          setIsSearching(false);
+          return;
         }
-      } finally {
-        if (!cancelled) setIsSearching(false);
-      }
-    }, 500);
+
+        setIsSearching(true);
+
+        try {
+          const { data } =
+            await axiosInstance.get(
+              `/products/search-suggestions?q=${encodeURIComponent(
+                query.trim()
+              )}`
+            );
+
+          if (!cancelled) {
+            setSuggestions(
+              data.success &&
+              Array.isArray(
+                data.suggestions
+              )
+                ? data.suggestions
+                : []
+            );
+          }
+        } catch (error) {
+          if (!cancelled) {
+            setSuggestions([]);
+            console.error(error);
+          }
+        } finally {
+          if (!cancelled) {
+            setIsSearching(false);
+          }
+        }
+      },
+      500
+    );
 
     return () => {
       cancelled = true;
@@ -1195,29 +1445,42 @@ const SearchInline = ({ onClose, navigate }) => {
     };
   }, [query]);
 
-  const trackSearchHistory = async (term) => {
-    if (!term.trim()) return;
+  const trackSearchHistory =
+    async (term) => {
+      if (!term.trim()) return;
 
-    try {
-      await axiosInstance.post("/history/add", {
-        type: "search",
-        searchQuery: term.trim(),
-        guestId: localStorage.getItem("guestId"),
-      });
-    } catch (error) {
-      console.error(error);
-    }
-  };
+      try {
+        await axiosInstance.post(
+          '/history/add',
+          {
+            type: 'search',
+            searchQuery:
+              term.trim(),
+            guestId:
+              localStorage.getItem(
+                'guestId'
+              ),
+          }
+        );
+      } catch (error) {
+        console.error(error);
+      }
+    };
 
   const handleSearch = (event) => {
     event.preventDefault();
 
     const term = query.trim();
+
     if (!term) return;
 
     void trackSearchHistory(term);
+
     onClose();
-    navigate(getSearchUrl(term));
+
+    navigate(
+      getSearchUrl(term)
+    );
   };
 
   return (
@@ -1236,7 +1499,10 @@ const SearchInline = ({ onClose, navigate }) => {
           aria-hidden="true"
         />
 
-        <label htmlFor="header-product-search" className="sr-only">
+        <label
+          htmlFor="header-product-search"
+          className="sr-only"
+        >
           Search products
         </label>
 
@@ -1245,10 +1511,17 @@ const SearchInline = ({ onClose, navigate }) => {
           autoFocus
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) =>
+            setQuery(
+              event.target.value
+            )
+          }
           onFocus={() => {
             setShowDropdown(true);
-            if (!query) void fetchRecentSearches();
+
+            if (!query) {
+              void fetchRecentSearches();
+            }
           }}
           placeholder="Search luxury products..."
           className="w-full bg-transparent border-none text-black text-xs lg:text-sm focus:outline-none focus:ring-0 placeholder-zinc-400 tracking-wider"
@@ -1259,7 +1532,9 @@ const SearchInline = ({ onClose, navigate }) => {
             role="status"
             className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"
           >
-            <span className="sr-only">Searching...</span>
+            <span className="sr-only">
+              Searching...
+            </span>
           </div>
         )}
 
@@ -1269,81 +1544,112 @@ const SearchInline = ({ onClose, navigate }) => {
           onClick={onClose}
           className="text-zinc-500 hover:text-black transition-colors cursor-pointer bg-transparent border-none"
         >
-          <X size={20} aria-hidden="true" />
+          <X
+            size={20}
+            aria-hidden="true"
+          />
         </button>
       </form>
 
       {showDropdown &&
-        (query.trim()
-          ? suggestions.length > 0
-          : recentSearches.length > 0) && (
+        (
+          query.trim()
+            ? suggestions.length > 0
+            : recentSearches.length > 0
+        ) && (
           <div className="absolute top-[120%] left-4 right-4 bg-white border border-gray-100 rounded-2xl shadow-xl z-50 overflow-hidden text-black animate-fade-in">
-            {!query.trim() && recentSearches.length > 0 && (
-              <div className="p-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 px-2 flex items-center gap-2">
-                  <History className="w-3 h-3" aria-hidden="true" />
-                  Recent Searches
-                </p>
+            {!query.trim() &&
+              recentSearches.length >
+                0 && (
+                <div className="p-4">
+                  <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-4 px-2 flex items-center gap-2">
+                    <History
+                      className="w-3 h-3"
+                      aria-hidden="true"
+                    />
 
-                <ul className="space-y-1">
-                  {recentSearches.map((term) => (
-                    <li key={term}>
-                      <Link
-                        to={getSearchUrl(term)}
-                        onClick={() => {
-                          void trackSearchHistory(term);
-                          onClose();
-                        }}
-                        className="flex items-center gap-3 px-4 py-2.5 text-[12px] font-medium text-gray-700 hover:bg-gray-100 rounded-xl transition-all"
+                    Recent Searches
+                  </p>
+
+                  <ul className="space-y-1">
+                    {recentSearches.map(
+                      (term) => (
+                        <li key={term}>
+                          <Link
+                            to={getSearchUrl(
+                              term
+                            )}
+                            onClick={() => {
+                              void trackSearchHistory(
+                                term
+                              );
+                              onClose();
+                            }}
+                            className="flex items-center gap-3 px-4 py-2.5 text-[12px] font-medium text-gray-700 hover:bg-gray-100 rounded-xl transition-all"
+                          >
+                            <Clock
+                              className="w-3.5 h-3.5 opacity-50"
+                              aria-hidden="true"
+                            />
+
+                            {term}
+                          </Link>
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
+            {query.trim() &&
+              suggestions.length >
+                0 && (
+                <ul className="py-2">
+                  {suggestions.map(
+                    (item) => (
+                      <li
+                        key={item._id}
+                        className="border-b border-gray-100 last:border-0"
                       >
-                        <Clock
-                          className="w-3.5 h-3.5 opacity-50"
-                          aria-hidden="true"
-                        />
-                        {term}
-                      </Link>
-                    </li>
-                  ))}
+                        <Link
+                          to={getSearchUrl(
+                            item.name
+                          )}
+                          onClick={() => {
+                            void trackSearchHistory(
+                              item.name
+                            );
+                            onClose();
+                          }}
+                          className="px-6 py-3 hover:bg-gray-50 flex justify-between items-center group transition-colors"
+                        >
+                          <div className="flex-1 min-w-0 pr-4">
+                            <div className="text-[13px] font-semibold text-gray-900 group-hover:text-black transition-colors truncate">
+                              {item.name}
+                            </div>
+
+                            <div className="text-[10px] uppercase tracking-widest text-gray-500 mt-1">
+                              <span className="text-black font-bold">
+                                {item.brand}
+                              </span>
+
+                              {' '}•{' '}
+                              {item.category}
+                            </div>
+                          </div>
+
+                          <div className="text-[11px] font-black text-black bg-gray-100 px-3 py-1.5 rounded-lg group-hover:bg-gray-200 transition-all">
+                            ₹
+                            {item.price?.toLocaleString(
+                              'en-IN'
+                            )}
+                          </div>
+                        </Link>
+                      </li>
+                    )
+                  )}
                 </ul>
-              </div>
-            )}
-
-            {query.trim() && suggestions.length > 0 && (
-              <ul className="py-2">
-                {suggestions.map((item) => (
-                  <li
-                    key={item._id}
-                    className="border-b border-gray-100 last:border-0"
-                  >
-                    <Link
-                      to={getSearchUrl(item.name)}
-                      onClick={() => {
-                        void trackSearchHistory(item.name);
-                        onClose();
-                      }}
-                      className="px-6 py-3 hover:bg-gray-50 flex justify-between items-center group transition-colors"
-                    >
-                      <div className="flex-1 min-w-0 pr-4">
-                        <div className="text-[13px] font-semibold text-gray-900 group-hover:text-black transition-colors truncate">
-                          {item.name}
-                        </div>
-
-                        <div className="text-[10px] uppercase tracking-widest text-gray-500 mt-1">
-                          <span className="text-black font-bold">
-                            {item.brand}
-                          </span>
-                          {" "}• {item.category}
-                        </div>
-                      </div>
-
-                      <div className="text-[11px] font-black text-black bg-gray-100 px-3 py-1.5 rounded-lg group-hover:bg-gray-200 transition-all">
-                        ₹{item.price?.toLocaleString("en-IN")}
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+              )}
           </div>
         )}
     </div>
@@ -1351,51 +1657,121 @@ const SearchInline = ({ onClose, navigate }) => {
 };
 
 export default function Header1() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { user, logout } = useAuth();
+  const navigate =
+    useNavigate();
 
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [expandedCategoryId, setExpandedCategoryId] = useState(null);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
-  const [closeDropdown, setCloseDropdown] = useState(false);
-  const [managedCategories, setManagedCategories] = useState([]);
-  const [managedBrands, setManagedBrands] = useState([]);
+  const location =
+    useLocation();
 
-  const dropdownTimerRef = useRef(null);
-  const { scrollY } = useScroll();
+  const { user, logout } =
+    useAuth();
 
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 24);
-  });
+  const [
+    isSearchOpen,
+    setIsSearchOpen,
+  ] = useState(false);
+
+  const [
+    isMobileMenuOpen,
+    setIsMobileMenuOpen,
+  ] = useState(false);
+
+  const [
+    expandedCategoryId,
+    setExpandedCategoryId,
+  ] = useState(null);
+
+  const [
+    isCartOpen,
+    setIsCartOpen,
+  ] = useState(false);
+
+  const [
+    cartCount,
+    setCartCount,
+  ] = useState(0);
+
+  const [
+    scrolled,
+    setScrolled,
+  ] = useState(false);
+
+  const [
+    closeDropdown,
+    setCloseDropdown,
+  ] = useState(false);
+
+  const [
+    managedCategories,
+    setManagedCategories,
+  ] = useState([]);
+
+  const [
+    managedBrands,
+    setManagedBrands,
+  ] = useState([]);
+
+  const dropdownTimerRef =
+    useRef(null);
+
+  const { scrollY } =
+    useScroll();
+
+  useMotionValueEvent(
+    scrollY,
+    'change',
+    (latest) => {
+      setScrolled(latest > 24);
+    }
+  );
 
   useEffect(() => {
-    return () => clearTimeout(dropdownTimerRef.current);
+    return () =>
+      clearTimeout(
+        dropdownTimerRef.current
+      );
   }, []);
 
-  // Load active categories and brands added from Admin Product Inventory.
   useEffect(() => {
     let cancelled = false;
 
-    const fetchManagedOptions = async () => {
-      try {
-        const { data } = await axiosInstance.get('/products/options/public');
+    const fetchManagedOptions =
+      async () => {
+        try {
+          const { data } =
+            await axiosInstance.get(
+              '/products/options/public'
+            );
 
-        if (!cancelled && data.success) {
-          setManagedCategories(
-            Array.isArray(data.categories) ? data.categories : []
-          );
-          setManagedBrands(
-            Array.isArray(data.brands) ? data.brands : []
-          );
+          if (
+            !cancelled &&
+            data.success
+          ) {
+            setManagedCategories(
+              Array.isArray(
+                data.categories
+              )
+                ? data.categories
+                : []
+            );
+
+            setManagedBrands(
+              Array.isArray(
+                data.brands
+              )
+                ? data.brands
+                : []
+            );
+          }
+        } catch (error) {
+          if (!cancelled) {
+            console.error(
+              'Failed to load header options:',
+              error
+            );
+          }
         }
-      } catch (error) {
-        if (!cancelled) console.error('Failed to load header options:', error);
-      }
-    };
+      };
 
     void fetchManagedOptions();
 
@@ -1407,156 +1783,274 @@ export default function Header1() {
   useEffect(() => {
     let cancelled = false;
 
-    const fetchCartData = async () => {
-      try {
-        const { data } = await axiosInstance.get("/cart");
+    const fetchCartData =
+      async () => {
+        try {
+          const { data } =
+            await axiosInstance.get(
+              '/cart'
+            );
 
-        if (!cancelled && data.success) {
-          setCartCount(data.cart?.items?.length || 0);
+          if (
+            !cancelled &&
+            data.success
+          ) {
+            setCartCount(
+              data.cart?.items
+                ?.length || 0
+            );
+          }
+        } catch {
+          if (!cancelled) {
+            setCartCount(0);
+          }
         }
-      } catch {
-        if (!cancelled) setCartCount(0);
-      }
-    };
+      };
 
     void fetchCartData();
 
-    const handleCartUpdate = (event) => {
-      // Product detail apna cart kholta hai, isliye duplicate na kholo.
-      if (event.detail?.openCart !== false) {
-        setIsCartOpen(true);
-      }
+    const handleCartUpdate =
+      (event) => {
+        if (
+          event.detail?.openCart !==
+          false
+        ) {
+          setIsCartOpen(true);
+        }
 
-      if (event.detail?.increase) {
-        setCartCount(
-          (previous) => previous + event.detail.increase
-        );
-      } else {
-        void fetchCartData();
-      }
-    };
+        if (
+          event.detail?.increase
+        ) {
+          setCartCount(
+            (previous) =>
+              previous +
+              event.detail.increase
+          );
+        } else {
+          void fetchCartData();
+        }
+      };
 
-    const openCart = () => setIsCartOpen(true);
+    const openCart = () =>
+      setIsCartOpen(true);
 
-    window.addEventListener("cartUpdated", handleCartUpdate);
-    window.addEventListener("openCart", openCart);
+    window.addEventListener(
+      'cartUpdated',
+      handleCartUpdate
+    );
+
+    window.addEventListener(
+      'openCart',
+      openCart
+    );
 
     return () => {
       cancelled = true;
-      window.removeEventListener("cartUpdated", handleCartUpdate);
-      window.removeEventListener("openCart", openCart);
+
+      window.removeEventListener(
+        'cartUpdated',
+        handleCartUpdate
+      );
+
+      window.removeEventListener(
+        'openCart',
+        openCart
+      );
     };
   }, [user]);
 
-  const toggleCategory = (categoryId) => {
-    setExpandedCategoryId((previous) =>
-      previous === categoryId ? null : categoryId
-    );
-  };
+  const toggleCategory =
+    (categoryId) => {
+      setExpandedCategoryId(
+        (previous) =>
+          previous === categoryId
+            ? null
+            : categoryId
+      );
+    };
 
   const handleDropdownClick = () => {
     setCloseDropdown(true);
-    clearTimeout(dropdownTimerRef.current);
 
-    dropdownTimerRef.current = setTimeout(
-      () => setCloseDropdown(false),
-      200
+    clearTimeout(
+      dropdownTimerRef.current
     );
+
+    dropdownTimerRef.current =
+      setTimeout(
+        () =>
+          setCloseDropdown(false),
+        200
+      );
   };
 
-  const navCategories = NAV_CATEGORIES.map((category) => {
-    const existingLabels = new Set(
-      category.sub.map((item) => item.label.trim().toLowerCase())
-    );
-    const newItems = managedCategories
-      .filter((item) => item.menuGroup === category.label && item.value)
-      .filter((item) => !existingLabels.has(item.value.trim().toLowerCase()))
-      .map((item) => ({
-        label: item.value,
-        keyword: item.value,
-      }));
+  const navCategories =
+    NAV_CATEGORIES.map(
+      (category) => {
+        const existingLabels =
+          new Set(
+            category.sub.map(
+              (item) =>
+                item.label
+                  .trim()
+                  .toLowerCase()
+            )
+          );
 
-    return {
-      ...category,
-      sub: [...category.sub, ...newItems],
-    };
-  });
+        const newItems =
+          managedCategories
+            .filter(
+              (item) =>
+                item.menuGroup ===
+                  category.label &&
+                item.value
+            )
+            .filter(
+              (item) =>
+                !existingLabels.has(
+                  item.value
+                    .trim()
+                    .toLowerCase()
+                )
+            )
+            .map((item) => ({
+              label: item.value,
+              keyword: item.value,
+            }));
+
+        return {
+          ...category,
+
+          sub: [
+            ...category.sub,
+            ...newItems,
+          ],
+        };
+      }
+    );
 
   const allBrands = [
     ...new Map(
-      [...staticBrands, ...managedBrands]
-        .filter((brand) => typeof brand === 'string' && brand.trim())
-        .map((brand) => [brand.trim().toLowerCase(), brand.trim()])
+      [
+        ...staticBrands,
+        ...managedBrands,
+      ]
+        .filter(
+          (brand) =>
+            typeof brand ===
+              'string' &&
+            brand.trim()
+        )
+        .map((brand) => [
+          brand
+            .trim()
+            .toLowerCase(),
+
+          brand.trim(),
+        ])
     ).values(),
   ];
 
   const categoriesWithBrands = [
     ...navCategories,
+
     {
-      label: "BRANDS",
-      keyword: "Brand",
-      sub: allBrands.map((brand) => ({
-        label: brand,
-        keyword: brand,
-      })),
+      label: 'BRANDS',
+      keyword: 'Brand',
+
+      sub: allBrands.map(
+        (brand) => ({
+          label: brand,
+          keyword: brand,
+        })
+      ),
     },
   ];
 
-  const activeSearch = new URLSearchParams(
-    location.search
-  ).get("search");
+  const activeSearch =
+    new URLSearchParams(
+      location.search
+    ).get('search');
 
   const isTransparent =
-    location.pathname === "/" && !scrolled;
+    location.pathname === '/' &&
+    !scrolled;
 
-  const textColorClass = isTransparent
-    ? "text-white"
-    : "text-black";
+  const textColorClass =
+    isTransparent
+      ? 'text-white'
+      : 'text-black';
 
-  const navInactiveText = isTransparent
-    ? "text-gray-200 hover:text-white"
-    : "text-[#6b6b6b] hover:text-black";
+  const navInactiveText =
+    isTransparent
+      ? 'text-gray-200 hover:text-white'
+      : 'text-[#6b6b6b] hover:text-black';
 
-  const underlineColor = isTransparent
-    ? "after:bg-white"
-    : "after:bg-black";
+  const underlineColor =
+    isTransparent
+      ? 'after:bg-white'
+      : 'after:bg-black';
 
-  const dropdownVisibility = closeDropdown
-    ? "hidden"
-    : "opacity-0 invisible -translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0";
+  const dropdownVisibility =
+    closeDropdown
+      ? 'hidden'
+      : 'opacity-0 invisible -translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0';
 
   return (
     <>
-      {!isTransparent && location.pathname !== "/" && (
-        <div className="h-[75px] w-full" />
-      )}
+      {!isTransparent &&
+        location.pathname !==
+          '/' && (
+          <div className="h-[75px] w-full" />
+        )}
 
-      <motion.header
-        initial={{ y: 0, opacity: 1 }}
-        animate={{ y: 0, opacity: 1 }}
+     <motion.header
+  data-nav-transparent={isTransparent ? 'true' : 'false'}
+  initial={{
+    y: 0,
+    opacity: 1,
+  }}
+        animate={{
+          y: 0,
+          opacity: 1,
+        }}
         className={`fixed top-0 left-0 w-full flex items-center justify-between px-6 md:px-12 h-[75px] flex-shrink-0 z-[999] transition-all duration-300 ${
           isTransparent
-            ? "bg-transparent border-transparent"
-            : "bg-white border-b border-gray-200"
+            ? 'bg-transparent border-transparent'
+            : 'bg-white border-b border-gray-200'
         }`}
       >
         <div className="flex-1 xl:hidden">
           <button
             type="button"
             aria-label={
-              isMobileMenuOpen ? "Close menu" : "Open menu"
+              isMobileMenuOpen
+                ? 'Close menu'
+                : 'Open menu'
             }
-            aria-expanded={isMobileMenuOpen}
+            aria-expanded={
+              isMobileMenuOpen
+            }
             aria-controls="mobile-main-navigation"
             onClick={() =>
-              setIsMobileMenuOpen(!isMobileMenuOpen)
+              setIsMobileMenuOpen(
+                !isMobileMenuOpen
+              )
             }
             className={`${textColorClass} hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-none outline-none`}
           >
             {isMobileMenuOpen ? (
-              <X size={24} strokeWidth={1.5} aria-hidden="true" />
+              <X
+                size={24}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             ) : (
-              <Menu size={24} strokeWidth={1.5} aria-hidden="true" />
+              <Menu
+                size={24}
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             )}
           </button>
         </div>
@@ -1572,8 +2066,8 @@ export default function Header1() {
               alt="Truee"
               className={`h-10 md:h-12 w-auto object-contain transition-all duration-300 ${
                 isTransparent
-                  ? "brightness-0 invert"
-                  : "brightness-0"
+                  ? 'brightness-0 invert'
+                  : 'brightness-0'
               }`}
             />
 
@@ -1587,7 +2081,11 @@ export default function Header1() {
 
         {isSearchOpen ? (
           <SearchInline
-            onClose={() => setIsSearchOpen(false)}
+            onClose={() =>
+              setIsSearchOpen(
+                false
+              )
+            }
             navigate={navigate}
           />
         ) : (
@@ -1595,74 +2093,98 @@ export default function Header1() {
             aria-label="Main navigation"
             className="hidden xl:flex items-center h-full gap-3 2xl:gap-6 relative z-50"
           >
-            {navCategories.map((category) => {
-              const isActive =
-                location.pathname === "/shop" &&
-                activeSearch === category.keyword;
+            {navCategories.map(
+              (category) => {
+                const isActive =
+                  location.pathname ===
+                    '/shop' &&
+                  activeSearch ===
+                    category.keyword;
 
-              return (
-                <div
-                  key={category.label}
-                  className="h-full flex items-center relative group"
-                >
-                  <Link
-                    to={getSearchUrl(category.keyword)}
-                    onClick={handleDropdownClick}
-                    className={`font-semibold text-[10px] xl:text-[11px] tracking-widest uppercase transition-colors flex items-center gap-1 cursor-pointer bg-transparent border-none outline-none relative py-2 after:content-[''] after:absolute after:-bottom-0 after:left-0 after:h-[2px] after:transition-all after:duration-300 ${underlineColor} ${
-                      isActive
-                        ? `${textColorClass} after:w-full`
-                        : `${navInactiveText} after:w-0 group-hover:after:w-full`
-                    }`}
-                  >
-                    {category.label}
-
-                    <ChevronDown
-                      size={14}
-                      aria-hidden="true"
-                      className="transition-transform duration-300 group-hover:rotate-180"
-                    />
-                  </Link>
-
+                return (
                   <div
-                    className={`absolute top-[65%] left-1/2 -translate-x-1/2 pt-6 w-56 z-[10] transition-all duration-500 ease-out ${dropdownVisibility}`}
+                    key={
+                      category.label
+                    }
+                    className="h-full flex items-center relative group"
                   >
-                    <div className="bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden py-2">
-                      <div className="px-4 py-2 border-b border-gray-50">
-                        <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
-                          Categories
-                        </span>
-                      </div>
+                    <Link
+                      to={getSearchUrl(
+                        category.keyword
+                      )}
+                      onClick={
+                        handleDropdownClick
+                      }
+                      className={`font-semibold text-[10px] xl:text-[11px] tracking-widest uppercase transition-colors flex items-center gap-1 cursor-pointer bg-transparent border-none outline-none relative py-2 after:content-[''] after:absolute after:-bottom-0 after:left-0 after:h-[2px] after:transition-all after:duration-300 ${underlineColor} ${
+                        isActive
+                          ? `${textColorClass} after:w-full`
+                          : `${navInactiveText} after:w-0 group-hover:after:w-full`
+                      }`}
+                    >
+                      {category.label}
 
-                      <ul className="w-full">
-                        {category.sub.map((item) => (
-                          <li key={item.label}>
-                            <Link
-                              to={getSearchUrl(item.keyword)}
-                              onClick={handleDropdownClick}
-                              className="block w-full text-left px-4 py-2.5 text-[11px] font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors uppercase tracking-wider cursor-pointer border-b border-gray-50 bg-transparent outline-none"
-                            >
-                              {item.label}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+                      <ChevronDown
+                        size={14}
+                        aria-hidden="true"
+                        className="transition-transform duration-300 group-hover:rotate-180"
+                      />
+                    </Link>
+
+                    <div
+                      className={`absolute top-[65%] left-1/2 -translate-x-1/2 pt-6 w-56 z-[10] transition-all duration-500 ease-out ${dropdownVisibility}`}
+                    >
+                      <div className="bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden py-2">
+                        <div className="px-4 py-2 border-b border-gray-50">
+                          <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">
+                            Categories
+                          </span>
+                        </div>
+
+                        <ul className="w-full">
+                          {category.sub.map(
+                            (item) => (
+                              <li
+                                key={
+                                  item.label
+                                }
+                              >
+                                <Link
+                                  to={getSearchUrl(
+                                    item.keyword
+                                  )}
+                                  onClick={
+                                    handleDropdownClick
+                                  }
+                                  className="block w-full text-left px-4 py-2.5 text-[11px] font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors uppercase tracking-wider cursor-pointer border-b border-gray-50 bg-transparent outline-none"
+                                >
+                                  {item.label}
+                                </Link>
+                              </li>
+                            )
+                          )}
+                        </ul>
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              }
+            )}
 
             <div className="h-full flex items-center relative group">
               <Link
                 to="/brands"
-                onClick={handleDropdownClick}
+                onClick={
+                  handleDropdownClick
+                }
                 className={`font-semibold text-[10px] xl:text-[11px] tracking-widest uppercase transition-colors flex items-center gap-1 cursor-pointer bg-transparent border-none outline-none relative py-2 after:content-[''] after:absolute after:-bottom-0 after:left-0 after:h-[2px] after:transition-all after:duration-300 ${underlineColor} ${
-                  location.pathname === "/brands"
+                  location.pathname ===
+                  '/brands'
                     ? `${textColorClass} after:w-full`
                     : `${navInactiveText} after:w-0 group-hover:after:w-full`
                 }`}
               >
                 BRANDS
+
                 <ChevronDown
                   size={14}
                   aria-hidden="true"
@@ -1681,17 +2203,25 @@ export default function Header1() {
                   </div>
 
                   <ul className="w-full max-h-[60vh] overflow-y-auto custom-scrollbar">
-                    {allBrands.map((brand) => (
-                      <li key={brand}>
-                        <Link
-                          to={getBrandUrl(brand)}
-                          onClick={handleDropdownClick}
-                          className="block w-full text-left px-4 py-2.5 text-[11px] font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors uppercase tracking-wider cursor-pointer bg-transparent border-none outline-none"
+                    {allBrands.map(
+                      (brand) => (
+                        <li
+                          key={brand}
                         >
-                          {brand}
-                        </Link>
-                      </li>
-                    ))}
+                          <Link
+                            to={getBrandUrl(
+                              brand
+                            )}
+                            onClick={
+                              handleDropdownClick
+                            }
+                            className="block w-full text-left px-4 py-2.5 text-[11px] font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors uppercase tracking-wider cursor-pointer bg-transparent border-none outline-none"
+                          >
+                            {brand}
+                          </Link>
+                        </li>
+                      )
+                    )}
                   </ul>
                 </div>
               </div>
@@ -1703,9 +2233,15 @@ export default function Header1() {
           <button
             type="button"
             aria-label={
-              isSearchOpen ? "Close search" : "Open search"
+              isSearchOpen
+                ? 'Close search'
+                : 'Open search'
             }
-            onClick={() => setIsSearchOpen(!isSearchOpen)}
+            onClick={() =>
+              setIsSearchOpen(
+                !isSearchOpen
+              )
+            }
             className={`${textColorClass} hover:opacity-60 transition-opacity cursor-pointer hidden sm:block bg-transparent border-none outline-none`}
           >
             <Search
@@ -1717,8 +2253,16 @@ export default function Header1() {
 
           <div className="h-full flex items-center relative group">
             <Link
-              to={user ? "/profile" : "/login"}
-              aria-label={user ? "My profile" : "Login"}
+              to={
+                user
+                  ? '/profile'
+                  : '/login'
+              }
+              aria-label={
+                user
+                  ? 'My profile'
+                  : 'Login'
+              }
               className={`${textColorClass} hover:opacity-60 transition-opacity cursor-pointer flex items-center gap-1`}
             >
               <User
@@ -1745,15 +2289,20 @@ export default function Header1() {
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
                       Signed in as
                     </p>
+
                     <p className="text-sm font-semibold text-black truncate">
-                      {user.name || user.email || "User"}
+                      {user.name ||
+                        user.email ||
+                        'User'}
                     </p>
                   </div>
 
                   <div className="py-2">
                     <Link
                       to="/profile"
-                      onClick={handleDropdownClick}
+                      onClick={
+                        handleDropdownClick
+                      }
                       className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors"
                     >
                       <User
@@ -1761,12 +2310,15 @@ export default function Header1() {
                         className="text-gray-400"
                         aria-hidden="true"
                       />
+
                       My Profile
                     </Link>
 
                     <Link
                       to="/profile?tab=orders"
-                      onClick={handleDropdownClick}
+                      onClick={
+                        handleDropdownClick
+                      }
                       className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:text-black hover:bg-gray-50 transition-colors"
                     >
                       <Package
@@ -1774,6 +2326,7 @@ export default function Header1() {
                         className="text-gray-400"
                         aria-hidden="true"
                       />
+
                       Orders
                     </Link>
                   </div>
@@ -1784,11 +2337,17 @@ export default function Header1() {
                       onClick={() => {
                         logout();
                         handleDropdownClick();
-                        navigate("/login");
+                        navigate(
+                          '/login'
+                        );
                       }}
                       className="w-full flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-transparent border-none outline-none"
                     >
-                      <LogOut size={16} aria-hidden="true" />
+                      <LogOut
+                        size={16}
+                        aria-hidden="true"
+                      />
+
                       Logout
                     </button>
                   </div>
@@ -1812,7 +2371,9 @@ export default function Header1() {
           <button
             type="button"
             aria-label={`Open cart, ${cartCount} items`}
-            onClick={() => setIsCartOpen(true)}
+            onClick={() =>
+              setIsCartOpen(true)
+            }
             className={`relative flex items-center justify-center ${textColorClass} hover:opacity-60 transition-opacity cursor-pointer bg-transparent border-none outline-none`}
           >
             <ShoppingBag
@@ -1825,8 +2386,8 @@ export default function Header1() {
               <span
                 className={`absolute -top-1 -right-2 text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center transition-colors ${
                   isTransparent
-                    ? "bg-white text-black"
-                    : "bg-black text-white"
+                    ? 'bg-white text-black'
+                    : 'bg-black text-white'
                 }`}
               >
                 {cartCount}
@@ -1847,15 +2408,28 @@ export default function Header1() {
               onSubmit={(event) => {
                 event.preventDefault();
 
-                const formData = new FormData(event.currentTarget);
+                const formData =
+                  new FormData(
+                    event.currentTarget
+                  );
+
                 const term = String(
-                  formData.get("search") || ""
+                  formData.get(
+                    'search'
+                  ) || ''
                 ).trim();
 
                 if (!term) return;
 
-                setIsMobileMenuOpen(false);
-                navigate(getSearchUrl(term));
+                setIsMobileMenuOpen(
+                  false
+                );
+
+                navigate(
+                  getSearchUrl(
+                    term
+                  )
+                );
               }}
             >
               <Search
@@ -1874,75 +2448,125 @@ export default function Header1() {
             </form>
 
             <div className="flex flex-col gap-1">
-              {categoriesWithBrands.map((category, index) => {
-                const isBrands = category.label === "BRANDS";
-                const isExpanded =
-                  expandedCategoryId === category.label;
-                const submenuId = `mobile-category-${index}`;
+              {categoriesWithBrands.map(
+                (
+                  category,
+                  index
+                ) => {
+                  const isBrands =
+                    category.label ===
+                    'BRANDS';
 
-                return (
-                  <div
-                    key={category.label}
-                    className="border-b border-zinc-100 last:border-0"
-                  >
-                    <div className="w-full flex items-center justify-between px-6 py-4">
-                      <Link
-                        to={
-                          isBrands
-                            ? "/brands"
-                            : getSearchUrl(category.keyword)
+                  const isExpanded =
+                    expandedCategoryId ===
+                    category.label;
+
+                  const submenuId =
+                    `mobile-category-${index}`;
+
+                  return (
+                    <div
+                      key={
+                        category.label
+                      }
+                      className="border-b border-zinc-100 last:border-0"
+                    >
+                      <div className="w-full flex items-center justify-between px-6 py-4">
+                        <Link
+                          to={
+                            isBrands
+                              ? '/brands'
+                              : getSearchUrl(
+                                  category.keyword
+                                )
+                          }
+                          onClick={() =>
+                            setIsMobileMenuOpen(
+                              false
+                            )
+                          }
+                          className="text-[#6b6b6b] hover:text-black font-semibold text-[11px] tracking-widest uppercase transition-colors cursor-pointer flex-1 text-left"
+                        >
+                          {
+                            category.label
+                          }
+                        </Link>
+
+                        <button
+                          type="button"
+                          aria-label={`${
+                            isExpanded
+                              ? 'Collapse'
+                              : 'Expand'
+                          } ${category.label}`}
+                          aria-expanded={
+                            isExpanded
+                          }
+                          aria-controls={
+                            submenuId
+                          }
+                          onClick={() =>
+                            toggleCategory(
+                              category.label
+                            )
+                          }
+                          className="p-2 -mr-2 text-[#6b6b6b] hover:text-black bg-transparent border-none outline-none cursor-pointer"
+                        >
+                          <ChevronDown
+                            size={16}
+                            aria-hidden="true"
+                            className={`transition-transform duration-300 ${
+                              isExpanded
+                                ? 'rotate-180'
+                                : ''
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      <div
+                        id={
+                          submenuId
                         }
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="text-[#6b6b6b] hover:text-black font-semibold text-[11px] tracking-widest uppercase transition-colors cursor-pointer flex-1 text-left"
-                      >
-                        {category.label}
-                      </Link>
-
-                      <button
-                        type="button"
-                        aria-label={`${
-                          isExpanded ? "Collapse" : "Expand"
-                        } ${category.label}`}
-                        aria-expanded={isExpanded}
-                        aria-controls={submenuId}
-                        onClick={() =>
-                          toggleCategory(category.label)
+                        hidden={
+                          !isExpanded
                         }
-                        className="p-2 -mr-2 text-[#6b6b6b] hover:text-black bg-transparent border-none outline-none cursor-pointer"
                       >
-                        <ChevronDown
-                          size={16}
-                          aria-hidden="true"
-                          className={`transition-transform duration-300 ${
-                            isExpanded ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-                    </div>
-
-                    <div id={submenuId} hidden={!isExpanded}>
-                      <div className="bg-[#fafafa] px-6 py-2 flex flex-col gap-2">
-                        {category.sub.map((item) => (
-                          <Link
-                            key={item.label}
-                            to={
-                              isBrands
-                                ? getBrandUrl(item.keyword)
-                                : getSearchUrl(item.keyword)
-                            }
-                            onClick={() =>
-                              setIsMobileMenuOpen(false)
-                            }
-                            className="text-left py-2 pl-4 text-zinc-500 hover:text-black font-medium text-[10px] tracking-[0.15em] uppercase transition-colors"
-                          >
-                            {item.label}
-                          </Link>
-                        ))}
+                        <div className="bg-[#fafafa] px-6 py-2 flex flex-col gap-2">
+                          {category.sub.map(
+                            (item) => (
+                              <Link
+                                key={
+                                  item.label
+                                }
+                                to={
+                                  isBrands
+                                    ? getBrandUrl(
+                                        item.keyword
+                                      )
+                                    : getSearchUrl(
+                                        item.keyword
+                                      )
+                                }
+                                onClick={() =>
+                                  setIsMobileMenuOpen(
+                                    false
+                                  )
+                                }
+                                className="text-left py-2 pl-4 text-zinc-500 hover:text-black font-medium text-[10px] tracking-[0.15em] uppercase transition-colors"
+                              >
+                                {
+                                  item.label
+                                }
+                              </Link>
+                            )
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                }
+              )}
             </div>
 
             <div className="mt-6 pt-6 border-t border-gray-100">
@@ -1957,12 +2581,17 @@ export default function Header1() {
                 {user ? (
                   <div className="flex-1">
                     <p className="text-xs font-semibold text-black truncate">
-                      {user.name || user.email}
+                      {user.name ||
+                        user.email}
                     </p>
 
                     <Link
                       to="/profile"
-                      onClick={() => setIsMobileMenuOpen(false)}
+                      onClick={() =>
+                        setIsMobileMenuOpen(
+                          false
+                        )
+                      }
                       className="text-[10px] text-gray-500 hover:text-black"
                     >
                       View Account
@@ -1971,7 +2600,11 @@ export default function Header1() {
                 ) : (
                   <Link
                     to="/login"
-                    onClick={() => setIsMobileMenuOpen(false)}
+                    onClick={() =>
+                      setIsMobileMenuOpen(
+                        false
+                      )
+                    }
                     className="flex-1 text-[11px] font-bold text-black uppercase tracking-widest hover:text-gray-600"
                   >
                     Login / Sign Up
@@ -1984,12 +2617,22 @@ export default function Header1() {
                   type="button"
                   onClick={() => {
                     logout();
-                    navigate("/login");
-                    setIsMobileMenuOpen(false);
+
+                    navigate(
+                      '/login'
+                    );
+
+                    setIsMobileMenuOpen(
+                      false
+                    );
                   }}
                   className="mt-4 w-full flex items-center gap-3 px-6 py-3 text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer bg-transparent border-none outline-none"
                 >
-                  <LogOut size={16} aria-hidden="true" />
+                  <LogOut
+                    size={16}
+                    aria-hidden="true"
+                  />
+
                   Logout
                 </button>
               )}
@@ -1997,9 +2640,15 @@ export default function Header1() {
           </nav>
         )}
 
+        <FestivalDecorations
+          target="header"
+        />
+
         <Cart
           isOpen={isCartOpen}
-          onClose={() => setIsCartOpen(false)}
+          onClose={() =>
+            setIsCartOpen(false)
+          }
         />
       </motion.header>
     </>
